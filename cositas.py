@@ -594,8 +594,27 @@ def combinaciones(tallas, colores):
     return [(t, x) for t in ts for x in cs if t or x]
 
 
+def _tallas_con_stock(tallas):
+    """«S:5, M:3, L» -> ("S, M, L", {"s": 5, "m": 3}). Cada talla puede llevar su propio stock."""
+    nombres, propio = [], {}
+    for parte in (tallas or "").split(","):
+        parte = parte.strip()
+        if not parte:
+            continue
+        m = re.fullmatch(r"(.+?)\s*[:=]\s*(\d+)", parte) or re.fullmatch(r"(.+?)\s+(\d+)", parte)
+        if m and m.group(1).strip():
+            nombre = m.group(1).strip()
+            propio[nombre.lower()] = int(m.group(2))
+        else:
+            nombre = parte
+        nombres.append(nombre)
+    return ", ".join(nombres), propio
+
+
 def agregar_variantes(pid, tallas, colores, stock):
-    """Crea las combinaciones que todavía no existen. Devuelve cuántas agregó."""
+    """Crea las combinaciones que todavía no existen. Devuelve cuántas agregó.
+    Las tallas pueden traer su propio stock: «S:5, M:3, L:2»."""
+    tallas, propio = _tallas_con_stock(tallas)
     with tx() as c:
         ya = {(r["talla"].lower(), r["color"].lower()) for r in
               c.execute("SELECT talla, color FROM producto_variantes WHERE producto_id=?", (pid,))}
@@ -604,10 +623,44 @@ def agregar_variantes(pid, tallas, colores, stock):
             if (t.lower(), x.lower()) in ya:
                 continue
             c.execute("INSERT INTO producto_variantes(producto_id, talla, color, stock) VALUES (?,?,?,?)",
-                      (pid, t, x, int(stock)))
+                      (pid, t, x, int(propio.get((t or "").lower(), stock))))
             n += 1
         sync_stock(c, pid)
     return n
+
+
+DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "demo")
+DEMO_PRODUCTOS = [  # (nombre, categoría, precio, costo, imagen, tallas con su stock, stock sin tallas)
+    ("Blusa satinada", "Ropa", 14500, 8000, "blusa", "S:5, M:3, L:2", 0),
+    ("Vestido midi floral", "Ropa", 22000, 12500, "vestido", "S:2, M:4, L:1", 0),
+    ("Tacones clásicos", "Calzado", 26000, 15000, "tacones", "36:2, 37:3, 38:2", 0),
+    ("Bolso de mano dorado", "Accesorios", 18500, 10000, "bolso", "", 5),
+    ("Aretes de perla", "Accesorios", 6500, 3000, "aretes", "", 8),
+    ("Perfume floral", "Belleza", 15900, 9000, "perfume", "", 6),
+]
+
+
+def sembrar_demo():
+    """Beta: carga una sola vez productos de ejemplo con ilustración para que el catálogo no se vea vacío."""
+    if q1("SELECT 1 FROM config WHERE clave='demo_productos'") or not os.path.isdir(DEMO_DIR):
+        return
+    existentes = {r["n"] for r in q("SELECT lower(trim(nombre)) AS n FROM productos")}
+    for nombre, cat, precio, costo, img, tallas, stock in DEMO_PRODUCTOS:
+        ruta = os.path.join(DEMO_DIR, img + ".png")
+        if nombre.lower() in existentes or not os.path.exists(ruta):
+            continue
+        pid = ex("INSERT INTO productos(nombre, categoria, precio, stock, visible, costo) VALUES (?,?,?,?,1,?)",
+                 (nombre, cat, precio, stock, costo))
+        with open(ruta, "rb") as f:
+            try:
+                data = procesar_imagen(io.BytesIO(f.read()))
+            except Exception:
+                data = None
+        if data:
+            ex("INSERT INTO producto_imagenes(producto_id, imagen) VALUES (?,?)", (pid, data))
+        if tallas:
+            agregar_variantes(pid, tallas, "", 0)
+    ex("INSERT OR REPLACE INTO config(clave, valor) VALUES ('demo_productos', '1')")
 
 
 def descontar_stock(c, it):
@@ -2880,11 +2933,12 @@ def page_inventario():
             cam_nuevo = st.camera_input("Foto con la cámara", key="cam_nuevo") if cam_nuevo_on else None
             fotos = st.file_uploader(f"Imágenes (opcional, hasta {MAX_IMAGENES})", type=["png", "jpg", "jpeg", "webp"],
                                      accept_multiple_files=True)
-            st.caption("Tallas y colores (opcional). Si los llenas, el stock se lleva por cada combinación.")
+            st.caption("Tallas y colores (opcional). Pon cuántas hay de cada talla con dos puntos: "
+                       "«S:5, M:3, L:2». Si no pones número, se usa el stock de la derecha.")
             v1, v2, v3 = st.columns(3)
-            tallas_n = v1.text_input("Tallas", placeholder="S, M, L")
+            tallas_n = v1.text_input("Tallas y cuántas", placeholder="S:5, M:3, L:2")
             colores_n = v2.text_input("Colores", placeholder="Negro, Rojo")
-            stock_var = v3.number_input("Stock de cada una", min_value=0, step=1, value=0)
+            stock_var = v3.number_input("Stock si no pones número", min_value=0, step=1, value=0)
             visible = st.checkbox("Mostrar en el catálogo para clientes", value=True)
             if st.form_submit_button("Guardar producto", type="primary"):
                 if not nombre.strip():
@@ -2967,9 +3021,9 @@ def page_inventario():
                                 quitar_var.append(v["id"])
                     st.caption("Agregar tallas/colores nuevos (se crean las combinaciones que falten)")
                     a1, a2, a3 = st.columns(3)
-                    add_t = a1.text_input("Tallas", key=f"vat_{p['id']}", placeholder="S, M, L")
+                    add_t = a1.text_input("Tallas y cuántas", key=f"vat_{p['id']}", placeholder="S:5, M:3, L:2")
                     add_c = a2.text_input("Colores", key=f"vac_{p['id']}", placeholder="Negro, Rojo")
-                    add_s = a3.number_input("Stock de cada una", min_value=0, step=1, value=0, key=f"vas_{p['id']}")
+                    add_s = a3.number_input("Stock si no pones número", min_value=0, step=1, value=0, key=f"vas_{p['id']}")
                     quitar = []
                     if imgs:
                         st.caption("Imágenes actuales (marca las que quieras quitar)")
@@ -5685,6 +5739,10 @@ def pantalla_acceso():
 
 def main():
     st.markdown(CSS, unsafe_allow_html=True)
+    try:
+        sembrar_demo()
+    except Exception:
+        pass
     token = st.query_params.get("cliente")
     if token:
         return page_portal(str(token))
