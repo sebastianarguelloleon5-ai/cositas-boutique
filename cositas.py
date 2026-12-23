@@ -3161,19 +3161,21 @@ CSS_PUBLICO = """<style>
     [data-testid="stHeader"],footer{display:none!important}
     .block-container{max-width:760px;padding-top:.6rem}
     .cat-head{text-align:center}
-    .cat-head img{width:100%;max-width:360px;border-radius:26px;box-shadow:0 8px 24px rgba(201,162,39,.18)}
-    .cat-head h1{font-family:'Playfair Display',serif;color:#8C6D10;margin:.5rem 0 0;font-size:1.9rem}
+    .cat-head{padding:1rem 0 .2rem}
+    .cat-head img{width:150px;height:150px;border-radius:50%;background:#FFFDF7;padding:5px;border:2px solid #C9A227;
+      box-shadow:0 0 0 5px #FFFDF7,0 0 0 6px #C9A227,0 10px 24px rgba(92,74,18,.18)}
+    .cat-head h1{font-family:'Jost',sans-serif;font-weight:500;color:#8C6D10;margin:1rem 0 0;font-size:.8rem;letter-spacing:.34em;text-transform:uppercase}
     .cat-head p{opacity:.75;margin:0 0 .8rem}
-    .cat-sec{font-family:'Playfair Display',serif;font-weight:700;font-size:1.35rem;color:#8C6D10;
-      margin:1.2rem 0 .4rem;border-bottom:1.5px solid #E2D2B8;padding-bottom:.2rem}
-    .cat-lema{text-align:center;font-family:'Great Vibes',cursive;font-size:2rem;color:#8C6D10;margin:2rem 0 1rem}
+    .cat-sec{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.4rem;color:#2A241C;
+      margin:1.4rem 0 .5rem;border-bottom:1px solid #E9DCB8;padding-bottom:.3rem}
+    .cat-lema{text-align:center;font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.4rem;color:#8C6D10;margin:2rem 0 1rem}
     .cat-name{font-weight:600;line-height:1.25;min-height:2.5em}
-    .cat-price{font-weight:700;color:#A8861A;font-size:1.1rem}
+    .cat-price{font-family:'Bodoni Moda',serif;font-weight:600;color:#8C6D10;font-size:1.15rem}
     .cat-out{color:#dc2626;font-weight:600}
     .st-key-catgrid [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:.6rem}
     .st-key-catgrid [data-testid="stColumn"],.st-key-catgrid [data-testid="column"]{min-width:0!important;
       flex:1 1 0!important;width:auto!important}
-    .pt-hello{font-family:'Playfair Display',serif;font-weight:700;font-size:1.7rem;color:#8C6D10;margin:.2rem 0 .4rem}
+    .pt-hello{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2rem;color:#2A241C;margin:.6rem 0 .6rem;text-align:center}
     </style>"""
 
 
@@ -3449,8 +3451,8 @@ def validar_codigo(texto):
 
 
 def cabecera_publica():
-    logo = logo_uri()
-    img = '<img src="' + logo + '" alt="logo">' if logo else ""
+    logo = logo_circ_uri()
+    img = '<img src="' + logo + '" alt="' + h(CFG["nombre_negocio"]) + '">' if logo else ""
     st.markdown(flat(f'<div class="cat-head">{img}<h1>{h(CFG["nombre_negocio"])}</h1>'
                      f'<p>{h(CFG["ubicacion"])}</p></div>'), unsafe_allow_html=True)
 
