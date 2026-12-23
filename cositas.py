@@ -638,14 +638,31 @@ DEMO_PRODUCTOS = [  # (nombre, categoría, precio, costo, imagen, tallas con su 
     ("Aretes de perla", "Accesorios", 6500, 3000, "aretes", "", 8),
     ("Perfume floral", "Belleza", 15900, 9000, "perfume", "", 6),
 ]
+DEMO_PRODUCTOS_2 = [
+    ("Pantalón palazzo de lino", "Ropa", 19500, 11000, "palazzo", "S:3, M:4, L:2", 0),
+    ("Falda plisada verde salvia", "Ropa", 16500, 9000, "falda", "S:2, M:3, L:2", 0),
+    ("Top de encaje marfil", "Ropa", 12000, 6500, "top", "S:4, M:4, L:2", 0),
+    ("Sandalias doradas", "Calzado", 17500, 9500, "sandalias", "36:2, 37:3, 38:3, 39:1", 0),
+    ("Collar dorado con dije", "Accesorios", 9500, 4500, "collar", "", 7),
+    ("Gafas de sol redondas", "Accesorios", 11500, 5500, "gafas", "", 6),
+    ("Pañuelo de seda", "Accesorios", 8500, 4000, "panuelo", "", 9),
+    ("Clutch negro de noche", "Accesorios", 16000, 8500, "clutch", "", 4),
+]
 
 
 def sembrar_demo():
     """Beta: carga una sola vez productos de ejemplo con ilustración para que el catálogo no se vea vacío."""
-    if q1("SELECT 1 FROM config WHERE clave='demo_productos'") or not os.path.isdir(DEMO_DIR):
+    if not os.path.isdir(DEMO_DIR):
         return
+    for clave, lista in (("demo_productos", DEMO_PRODUCTOS), ("demo_productos_2", DEMO_PRODUCTOS_2)):
+        if not q1("SELECT 1 FROM config WHERE clave=?", (clave,)):
+            _sembrar_lista(lista)
+            ex("INSERT OR REPLACE INTO config(clave, valor) VALUES (?, '1')", (clave,))
+
+
+def _sembrar_lista(lista):
     existentes = {r["n"] for r in q("SELECT lower(trim(nombre)) AS n FROM productos")}
-    for nombre, cat, precio, costo, img, tallas, stock in DEMO_PRODUCTOS:
+    for nombre, cat, precio, costo, img, tallas, stock in lista:
         ruta = os.path.join(DEMO_DIR, img + ".png")
         if nombre.lower() in existentes or not os.path.exists(ruta):
             continue
@@ -660,7 +677,6 @@ def sembrar_demo():
             ex("INSERT INTO producto_imagenes(producto_id, imagen) VALUES (?,?)", (pid, data))
         if tallas:
             agregar_variantes(pid, tallas, "", 0)
-    ex("INSERT OR REPLACE INTO config(clave, valor) VALUES ('demo_productos', '1')")
 
 
 def descontar_stock(c, it):
