@@ -658,6 +658,28 @@ def sembrar_demo():
         if not q1("SELECT 1 FROM config WHERE clave=?", (clave,)):
             _sembrar_lista(lista)
             ex("INSERT OR REPLACE INTO config(clave, valor) VALUES (?, '1')", (clave,))
+    if not q1("SELECT 1 FROM config WHERE clave='demo_img_v2'"):
+        # Las ilustraciones de ejemplo se redibujaron con la paleta turquesa y coral
+        for nombre, _c, _p, _co, img, _t, _s in DEMO_PRODUCTOS + DEMO_PRODUCTOS_2:
+            prod = q1("SELECT id FROM productos WHERE nombre=?", (nombre,))
+            ruta = os.path.join(DEMO_DIR, img + ".png")
+            if not prod or not os.path.exists(ruta):
+                continue
+            with open(ruta, "rb") as f:
+                try:
+                    data = procesar_imagen(io.BytesIO(f.read()))
+                except Exception:
+                    continue
+            primera = q1("SELECT id FROM producto_imagenes WHERE producto_id=? ORDER BY id LIMIT 1", (prod["id"],))
+            if primera:
+                ex("UPDATE producto_imagenes SET imagen=? WHERE id=?", (data, primera["id"]))
+            else:
+                ex("INSERT INTO producto_imagenes(producto_id, imagen) VALUES (?,?)", (prod["id"], data))
+        try:
+            imagen_producto.clear()
+        except Exception:
+            pass
+        ex("INSERT OR REPLACE INTO config(clave, valor) VALUES ('demo_img_v2', '1')")
 
 
 def _sembrar_lista(lista):
@@ -1098,7 +1120,7 @@ def font(size, bold=False):
         return ImageFont.load_default()
 
 
-def dibujar_lema(d, W, y, color=(160, 125, 20), oro=(212, 162, 76)):
+def dibujar_lema(d, W, y, color=(28, 131, 132), oro=(232, 128, 111)):
     """Frase de la marca centrada: corazón dorado y el lema en cursiva."""
     d.line((120, y, W / 2 - 30, y), fill=oro, width=2)
     d.line((W / 2 + 30, y, W - 120, y), fill=oro, width=2)
@@ -1107,7 +1129,7 @@ def dibujar_lema(d, W, y, color=(160, 125, 20), oro=(212, 162, 76)):
 
 
 def dibujar_encabezado(img, d, W, DY, subtitulo, numero):
-    MAGENTA, ORO, CLARO = (160, 125, 20), (232, 194, 122), (241, 229, 211)
+    MAGENTA, ORO, CLARO = (28, 131, 132), (134, 211, 204), (227, 244, 242)
     d.rounded_rectangle((30, 30, W - 30, 240 + DY), radius=28, fill=MAGENTA)
     d.rectangle((30, 140, W - 30, 240 + DY), fill=MAGENTA)
     d.line((210, 232 + DY, W - 210, 232 + DY), fill=ORO, width=4)
@@ -1134,11 +1156,11 @@ def datos_recibo(pid):
 def comprobante_png(p):
     W, H, PAD = 800, 1310, 60
     DY = 110  # desplazamiento por el logo del encabezado
-    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
-    OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
-    ORO = (232, 194, 122)
+    MAGENTA, VERDE, ROJO = (28, 131, 132), (22, 163, 74), (220, 38, 38)
+    OSCURO, GRIS, CLARO = (55, 71, 79), (107, 114, 128), (227, 244, 242)
+    ORO = (134, 211, 204)
 
-    img = Image.new("RGB", (W, H), (247, 240, 232))
+    img = Image.new("RGB", (W, H), (252, 249, 245))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((30, 30, W - 30, H - 30), radius=28, fill="white")
     d.rounded_rectangle((30, 30, W - 30, 240 + DY), radius=28, fill=MAGENTA)
@@ -1161,7 +1183,7 @@ def comprobante_png(p):
     def fila(y, etiqueta, valor, color=OSCURO):
         d.text((PAD + 20, y), etiqueta, font=font(26), fill=GRIS, anchor="lm")
         d.text((W - PAD - 20, y), valor, font=font(28, True), fill=color, anchor="rm")
-        d.line((PAD, y + 36, W - PAD, y + 36), fill=(226, 210, 184), width=2)
+        d.line((PAD, y + 36, W - PAD, y + 36), fill=(207, 233, 230), width=2)
 
     fila(480 + DY, "Fecha y hora", fecha_larga(p["fecha"]))
     fila(555 + DY, "Cliente", p["cliente"][:26])
@@ -1289,9 +1311,9 @@ def comprobante_pedido_png(pid):
     filas_base = 3 + (1 if ped["cliente"] else 0)
     H = (290 + DY) + 66 * filas_base + 56 + 62 * len(items) + 126 \
         + (110 if ped["forma_pago"] == "Crédito" else 0) + 230
-    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
-    OSCURO, GRIS, CLARO, ORO = (43, 34, 32), (107, 114, 128), (241, 229, 211), (232, 194, 122)
-    img = Image.new("RGB", (W, H), (247, 240, 232))
+    MAGENTA, VERDE, ROJO = (28, 131, 132), (22, 163, 74), (220, 38, 38)
+    OSCURO, GRIS, CLARO, ORO = (55, 71, 79), (107, 114, 128), (227, 244, 242), (134, 211, 204)
+    img = Image.new("RGB", (W, H), (252, 249, 245))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((30, 30, W - 30, H - 30), radius=28, fill="white")
     d.rounded_rectangle((30, 30, W - 30, 240 + DY), radius=28, fill=MAGENTA)
@@ -1313,7 +1335,7 @@ def comprobante_pedido_png(pid):
         nonlocal y
         d.text((PAD + 20, y), etiqueta, font=font(26), fill=GRIS, anchor="lm")
         d.text((W - PAD - 20, y), valor, font=font(30 if grande else 28, True), fill=color, anchor="rm")
-        d.line((PAD, y + 34, W - PAD, y + 34), fill=(226, 210, 184), width=2)
+        d.line((PAD, y + 34, W - PAD, y + 34), fill=(207, 233, 230), width=2)
         y += 66
 
     fila("Fecha y hora", fecha_larga(ped["fecha"]))
@@ -1371,9 +1393,9 @@ def estado_cuenta_png(cid):
              "ORDER BY fecha DESC, id DESC LIMIT 6", (cid,))
     W, PAD, DY = 800, 60, 110
     H = (290 + DY) + 66 * 3 + 150 + 60 + 58 * max(len(movs), 1) + 230
-    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
-    OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
-    img = Image.new("RGB", (W, H), (247, 240, 232))
+    MAGENTA, VERDE, ROJO = (28, 131, 132), (22, 163, 74), (220, 38, 38)
+    OSCURO, GRIS, CLARO = (55, 71, 79), (107, 114, 128), (227, 244, 242)
+    img = Image.new("RGB", (W, H), (252, 249, 245))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((30, 30, W - 30, H - 30), radius=28, fill="white")
     dibujar_encabezado(img, d, W, DY, "ESTADO DE CUENTA", ahora().strftime("%d/%m/%Y"))
@@ -1383,7 +1405,7 @@ def estado_cuenta_png(cid):
         nonlocal y
         d.text((PAD + 20, y), etiqueta, font=font(26), fill=GRIS, anchor="lm")
         d.text((W - PAD - 20, y), valor, font=font(28, True), fill=OSCURO, anchor="rm")
-        d.line((PAD, y + 34, W - PAD, y + 34), fill=(226, 210, 184), width=2)
+        d.line((PAD, y + 34, W - PAD, y + 34), fill=(207, 233, 230), width=2)
         y += 66
 
     fila("Cliente", r["nombre"][:26])
@@ -1428,7 +1450,7 @@ def boton_enviar_imagen(png, nombre_archivo, texto, telefono, etiqueta="📲 Env
     cuerpo = json.dumps(datos).replace("</", "<\\/")
     components.html(f"""
     <button id="b" style="width:100%;height:52px;border:0;border-radius:12px;font:600 16px Poppins,Arial,sans-serif;
-      color:#fff;background:linear-gradient(135deg,#C9A227,#8C6D10);cursor:pointer"></button>
+      color:#fff;background:linear-gradient(135deg,#26A9AA,#1C8384);cursor:pointer"></button>
     <script>
     const D = {cuerpo};
     const b = document.getElementById('b'); b.textContent = D.label;
@@ -1492,16 +1514,16 @@ def resumen_abonos_png(cid, ids):
                      "FROM movimientos_credito WHERE cliente_id=?", (cid,))[0])
     W, PAD, DY = 800, 60, 110
     H = (290 + DY) + 66 + 70 + 58 * len(pagos) + 270 + 190
-    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
-    OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
-    img = Image.new("RGB", (W, H), (247, 240, 232))
+    MAGENTA, VERDE, ROJO = (28, 131, 132), (22, 163, 74), (220, 38, 38)
+    OSCURO, GRIS, CLARO = (55, 71, 79), (107, 114, 128), (227, 244, 242)
+    img = Image.new("RGB", (W, H), (252, 249, 245))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((30, 30, W - 30, H - 30), radius=28, fill="white")
     dibujar_encabezado(img, d, W, DY, "RESUMEN DE ABONOS", ahora().strftime("%d/%m/%Y"))
     y = 290 + DY
     d.text((PAD + 20, y), "Cliente", font=font(26), fill=GRIS, anchor="lm")
     d.text((W - PAD - 20, y), pagos[0]["cliente"][:26], font=font(28, True), fill=OSCURO, anchor="rm")
-    d.line((PAD, y + 34, W - PAD, y + 34), fill=(226, 210, 184), width=2)
+    d.line((PAD, y + 34, W - PAD, y + 34), fill=(207, 233, 230), width=2)
     y += 76
     d.text((PAD + 20, y), "ABONOS", font=font(22, True), fill=MAGENTA, anchor="lm")
     y += 48
@@ -1611,8 +1633,8 @@ def svg(name, size=34):
 
 def swoosh(uid, w=260, heart=True):
     return flat(f'''<svg viewBox="0 0 260 14" width="{w}" class="swoosh" aria-hidden="true">
-      <path d="M0 7H118M142 7H260" stroke="#C9A227" stroke-width="1"/>
-      <path d="M130 1L136 7L130 13L124 7Z" fill="#C9A227"/></svg>''')
+      <path d="M0 7H118M142 7H260" stroke="#86D3CC" stroke-width="1.5"/>
+      <path d="M130 1L136 7L130 13L124 7Z" fill="#E8806F"/></svg>''')
 
 
 def logo_html(dark=False):
@@ -1690,7 +1712,7 @@ def page_inicio():
                         st.markdown(f"🔔 {texto}")
                         st.button(f"Ver {destino}", key=f"av_{i}", on_click=go, args=(destino,),
                                   use_container_width=True)
-                st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#8C6D10">'
+                st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#1C8384">'
                             '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>'
                             + ('<span class="dot"></span>' if avisos else ""), unsafe_allow_html=True)
     st.markdown(flat(f'''
@@ -1718,7 +1740,7 @@ def page_inicio():
                  on_click=go, args=("Reportes",))
 
     st.markdown(flat(f'''
-    <div class="sec"><svg viewBox="0 0 24 24" width="30" height="30" fill="#A8861A">
+    <div class="sec"><svg viewBox="0 0 24 24" width="30" height="30" fill="#26A9AA">
       <rect x="3" y="12" width="5" height="9" rx="1"/><rect x="10" y="4" width="5" height="17" rx="1"/>
       <rect x="17" y="9" width="4" height="12" rx="1"/></svg><span>Resumen del mes</span></div>
     <div class="rcard">
@@ -2710,7 +2732,7 @@ def page_gastos():
     por_cat = {}
     for f in filas:
         por_cat[f["categoria"]] = por_cat.get(f["categoria"], 0) + f["monto"]
-    st.bar_chart(pd.Series(por_cat, name="Gasto"), color="#C9A227")
+    st.bar_chart(pd.Series(por_cat, name="Gasto"), color="#26A9AA")
     st.dataframe(pd.DataFrame([{
         "Fecha": fecha_corta(f["fecha"]), "Categoría": f["categoria"], "Descripción": f["descripcion"],
         "Método": f["metodo"], "Monto": money(f["monto"])} for f in filas]), hide_index=True)
@@ -3139,7 +3161,7 @@ def page_reportes():
         a, b = mes_rango(d)
         serie.append({"Mes": f"{d.year}-{d.month:02d}", "Ventas": ventas_rango(a, b),
                       "Compras": compras_rango(a, b), "Gastos": gastos_rango(a, b)})
-    st.bar_chart(pd.DataFrame(serie).set_index("Mes"), color=["#C9A227", "#d4a24c", "#6b7280"])
+    st.bar_chart(pd.DataFrame(serie).set_index("Mes"), color=["#26A9AA", "#E8806F", "#90A4AE"])
 
     c1, c2 = st.columns(2)
     with c1:
@@ -3232,20 +3254,20 @@ CSS_PUBLICO = """<style>
     .block-container{max-width:760px;padding-top:.6rem}
     .cat-head{text-align:center}
     .cat-head{padding:1rem 0 .2rem}
-    .cat-head img{width:150px;height:150px;border-radius:50%;background:#FFFDF7;padding:5px;border:2px solid #C9A227;
-      box-shadow:0 0 0 5px #FFFDF7,0 0 0 6px #C9A227,0 10px 24px rgba(92,74,18,.18)}
-    .cat-head h1{font-family:'Jost',sans-serif;font-weight:500;color:#8C6D10;margin:1rem 0 0;font-size:.8rem;letter-spacing:.34em;text-transform:uppercase}
+    .cat-head img{width:150px;height:150px;border-radius:50%;background:#FCF9F5;padding:5px;border:2px solid #26A9AA;
+      box-shadow:0 0 0 5px #FCF9F5,0 0 0 6px #86D3CC,0 10px 24px rgba(28,95,97,.18)}
+    .cat-head h1{font-family:'Jost',sans-serif;font-weight:500;color:#1C8384;margin:1rem 0 0;font-size:.8rem;letter-spacing:.34em;text-transform:uppercase}
     .cat-head p{opacity:.75;margin:0 0 .8rem}
-    .cat-sec{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.4rem;color:#2A241C;
-      margin:1.4rem 0 .5rem;border-bottom:1px solid #E9DCB8;padding-bottom:.3rem}
-    .cat-lema{text-align:center;font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.4rem;color:#8C6D10;margin:2rem 0 1rem}
+    .cat-sec{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.4rem;color:#37474F;
+      margin:1.4rem 0 .5rem;border-bottom:2px solid #CFE9E6;padding-bottom:.3rem}
+    .cat-lema{text-align:center;font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.4rem;color:#E8806F;margin:2rem 0 1rem}
     .cat-name{font-weight:600;line-height:1.25;min-height:2.5em}
-    .cat-price{font-family:'Bodoni Moda',serif;font-weight:600;color:#8C6D10;font-size:1.15rem}
+    .cat-price{font-family:'Bodoni Moda',serif;font-weight:600;color:#D2604C;font-size:1.15rem}
     .cat-out{color:#dc2626;font-weight:600}
     .st-key-catgrid [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:.6rem}
     .st-key-catgrid [data-testid="stColumn"],.st-key-catgrid [data-testid="column"]{min-width:0!important;
       flex:1 1 0!important;width:auto!important}
-    .pt-hello{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2rem;color:#2A241C;margin:.6rem 0 .6rem;text-align:center}
+    .pt-hello{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2rem;color:#37474F;margin:.6rem 0 .6rem;text-align:center}
     </style>"""
 
 
@@ -3893,7 +3915,7 @@ def seccion_respaldos_github():
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@400;500;600&display=swap');
-:root{--gold:#C9A227;--gold-l:#E8CF86;--champ:#F4E7C3;--gold-t:#8C6D10;--ink:#2A241C;--cream:#FBF7EE;--line:#E9DCB8;--card:#FFFFFF}
+:root{--gold:#26A9AA;--gold-l:#86D3CC;--champ:#E3F4F2;--gold-t:#1C8384;--ink:#37474F;--cream:#FCF9F5;--line:#CFE9E6;--card:#FFFFFF;--coral:#E8806F;--coral-t:#D2604C}
 .stApp{background:var(--cream);color:var(--ink)}
 .stApp,.stApp p,.stApp label,.stApp input,.stApp textarea,.stApp button,.stApp li,.stApp small,
 .stApp [data-baseweb="select"] *{font-family:'Jost',sans-serif}
@@ -3902,31 +3924,31 @@ header[data-testid="stHeader"]{background:transparent}
 
 /* ── Barra lateral: marfil con filo dorado ─────── */
 section[data-testid="stSidebar"]>div:first-child{
-  background:linear-gradient(180deg,#FBF1D3 0%,#EED78F 45%,#D9B44A 100%);border-right:1px solid #C9A227}
+  background:linear-gradient(180deg,#F2FAF9 0%,#BFE7E2 45%,#5FC3BE 100%);border-right:1px solid #26A9AA}
 @media (min-width:992px){section[data-testid="stSidebar"]{width:285px!important;min-width:285px!important}}
 section[data-testid="stSidebar"] *{color:var(--ink)}
 section[data-testid="stSidebar"] .stButton>button{
   justify-content:flex-start;gap:14px;background:transparent;border:0;box-shadow:none;
   font-size:1.02rem;font-weight:500;letter-spacing:.02em;padding:.58rem 1rem;border-radius:10px}
 section[data-testid="stSidebar"] .stButton>button:hover{background:rgba(255,255,255,.35)}
-section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.45rem!important;color:#5C4A12!important}
+section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.45rem!important;color:#1E6E70!important}
 section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"],
 section[data-testid="stSidebar"] .stButton>button[kind="primary"]{
-  background:#FFFDF7;box-shadow:0 4px 14px rgba(92,74,18,.18)}
+  background:#FFFFFF;box-shadow:0 4px 14px rgba(28,95,97,.18)}
 section[data-testid="stSidebar"] .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
 section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--ink)!important}
 section[data-testid="stSidebar"] .stButton{margin-bottom:-.4rem}
 .side-logo{text-align:center;padding:.6rem 0 .8rem}
-.side-logo img{width:176px;max-width:78%;border-radius:50%;background:#FFFDF7;padding:6px;border:2px solid #C9A227;box-shadow:0 0 0 5px #FFFDF7,0 0 0 6px #C9A227,0 10px 26px rgba(92,74,18,.22)}
+.side-logo img{width:176px;max-width:78%;border-radius:50%;background:#FCF9F5;padding:6px;border:2px solid #26A9AA;box-shadow:0 0 0 5px #FCF9F5,0 0 0 6px #86D3CC,0 10px 26px rgba(28,95,97,.22)}
 .login-logo{text-align:center;padding:1rem 0}
 .login-logo img{width:280px;max-width:80%;border-radius:0;box-shadow:none}
 .bnr-logo{flex:0 0 30%;max-width:30%;height:auto;border-radius:50%;margin:14px 0 14px 18px;border:1px solid var(--line)}
 .logo{text-align:center;padding:.3rem 0 1rem}
 .logo-img{width:190px;max-width:82%}
 .bnr-word{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
-.beta{display:block;width:max-content;margin:.4rem auto 1rem;padding:2px 14px;border:1px solid #5C4A12;
-  color:#3E3210!important;font-size:.7rem;letter-spacing:.32em}
-hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem}
+.beta{display:block;width:max-content;margin:.4rem auto 1rem;padding:2px 14px;border:1px solid #1E6E70;
+  color:#1E5557!important;font-size:.7rem;letter-spacing:.32em}
+hr.sep{border:0;border-top:1px solid rgba(28,95,97,.35);margin:.9rem .4rem .5rem}
 
 /* ── Encabezado del inicio ─────────────────────── */
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -3948,14 +3970,16 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
 .circ{position:relative;width:50px;height:50px;border-radius:50%;background:#fff;display:flex;
   align-items:center;justify-content:center;border:1px solid var(--line)}
 .circ.pink{background:var(--champ);border-color:var(--gold-l)}
-.dot{position:absolute;top:5px;right:6px;width:11px;height:11px;border-radius:50%;background:#B4232F;border:2px solid #fff}
+.dot{position:absolute;top:5px;right:6px;width:11px;height:11px;border-radius:50%;background:#E8806F;border:2px solid #fff}
 
 /* ── Tarjetas ──────────────────────────────────── */
 .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.4rem 0 .4rem}
-.kcard,.rcard{border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px rgba(42,36,28,.04)}
-.kcard{border-radius:6px;padding:16px 8px 14px;text-align:center;border-top:2px solid var(--gold)}
+.kcard,.rcard{border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px rgba(55,71,79,.04)}
+.kcard{border-radius:10px;padding:16px 8px 14px;text-align:center;border-top:3px solid var(--gold)}
+.kgrid .kcard:nth-child(even){border-top-color:var(--coral)}
+.kgrid .kcard:nth-child(even) svg{color:var(--coral)}
 .kcard svg,.rcard svg{color:var(--gold)}
-.kl{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#6B604E}
+.kl{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#5F7178}
 .kv{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.7rem;line-height:1.3}
 .sec{display:flex;align-items:center;gap:10px;margin:1.6rem 0 .8rem;color:var(--gold);
   border-top:1px solid var(--line);padding-top:1.1rem}
@@ -3963,7 +3987,7 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
 .rcard{display:grid;grid-template-columns:repeat(3,1fr);border-radius:6px;padding:18px 4px;text-align:center}
 .rcard>div+div{border-left:1px solid var(--line)}
 .banner{display:flex;align-items:center;gap:6px;margin-top:1.4rem;border-radius:6px;overflow:hidden;
-  border:1px solid var(--line);background:#FFFDF7}
+  border:1px solid var(--line);background:#F2FAF9}
 .bnr-svg{flex:0 0 42%;max-width:42%;height:auto}
 .bnr-text{flex:1;text-align:center;padding:14px 18px 14px 0}
 .bnr-lema{font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.25rem;color:var(--gold-t);margin-top:4px}
@@ -3973,14 +3997,14 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
 .st-key-qa [data-testid="stColumn"],.st-key-qa [data-testid="column"]{min-width:0!important;
   flex:1 1 0!important;width:auto!important}
 .st-key-qa .stButton>button{height:140px;flex-direction:column;gap:.45rem;border-radius:6px;
-  border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(42,36,28,.04);padding:.6rem}
-.st-key-qa .stButton>button:hover{border-color:var(--gold);background:#FFFCF4}
+  border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(55,71,79,.04);padding:.6rem}
+.st-key-qa .stButton>button:hover{border-color:var(--gold);background:#F2FAF9}
 .st-key-qa .stButton>button>div{flex-direction:column;gap:.45rem}
 .st-key-qa .stButton>button>div>span{display:flex;flex-direction:column;align-items:center;gap:.5rem}
 .st-key-qa [data-testid="stColumn"]>div,.st-key-qa .stElementContainer,.st-key-qa .stButton,.st-key-qa .stButton>button{width:100%!important}
 .st-key-qa .stButton>button[data-testid="stBaseButton-primary"],
 .st-key-qa .stButton>button[kind="primary"]{background:#fff;color:var(--ink);border:1px solid var(--line)}
-.st-key-qa .stButton>button[kind="primary"]:hover,.st-key-qa .stButton>button[data-testid="stBaseButton-primary"]:hover{border-color:var(--gold);background:#FFFCF4;color:var(--ink)}
+.st-key-qa .stButton>button[kind="primary"]:hover,.st-key-qa .stButton>button[data-testid="stBaseButton-primary"]:hover{border-color:var(--gold);background:#F2FAF9;color:var(--ink)}
 .st-key-qa button [data-testid="stIconMaterial"]{font-size:2.3rem!important;color:var(--gold)}
 .st-key-qa .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
 .st-key-qa .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--gold)}
@@ -3988,24 +4012,24 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
 
 /* ── Páginas internas ──────────────────────────── */
 .ptitle{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2.1rem;color:var(--ink);line-height:1.15}
-.psub{color:#6B604E;margin:.15rem 0 1rem;letter-spacing:.02em}
+.psub{color:#5F7178;margin:.15rem 0 1rem;letter-spacing:.02em}
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:.4rem 0 1rem}
-.kpi{border-radius:6px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-top:2px solid #B9AE98}
-.kpi .l{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:#6B604E}
+.kpi{border-radius:6px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-top:3px solid #B7CFCC}
+.kpi .l{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:#5F7178}
 .kpi .v{font-family:'Bodoni Moda',serif;font-size:1.5rem;font-weight:500;line-height:1.3}
-.kpi.green{border-top-color:#2F7A4B}.kpi.green .v{color:#2F7A4B}
-.kpi.red{border-top-color:#B4232F}.kpi.red .v{color:#B4232F}
+.kpi.green{border-top-color:#2E9E7E}.kpi.green .v{color:#23826A}
+.kpi.red{border-top-color:#E8806F}.kpi.red .v{color:#D2604C}
 .kpi.amber{border-top-color:#C98A12}.kpi.amber .v{color:#9A6608}
 .kpi.blue{border-top-color:var(--gold)}.kpi.blue .v{color:var(--gold-t)}
 .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.76rem;font-weight:600;white-space:nowrap}
-.badge.green{background:rgba(47,122,75,.12);color:#2F7A4B}
-.badge.red{background:rgba(180,35,47,.12);color:#B4232F}
+.badge.green{background:rgba(46,158,126,.13);color:#23826A}
+.badge.red{background:rgba(232,128,111,.16);color:#C9543F}
 .badge.amber{background:rgba(201,138,18,.16);color:#9A6608}
-.badge.blue{background:rgba(201,162,39,.16);color:var(--gold-t)}
+.badge.blue{background:rgba(38,169,170,.14);color:var(--gold-t)}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .cname{font-size:1.08rem;font-weight:600}
 .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cgrid small{display:block;color:#6B604E;font-size:.72rem}
+.cgrid small{display:block;color:#5F7178;font-size:.72rem}
 .cgrid b{font-size:.98rem}
 .noimg{font-size:2.6rem;text-align:center;opacity:.6}
 [data-testid="stVerticalBlockBorderWrapper"]{border-radius:6px;border-color:var(--line);background:#fff}
@@ -4014,7 +4038,11 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
   width:100%;border-radius:6px;font-weight:500;letter-spacing:.02em}
 .stButton>button[data-testid="stBaseButton-primary"],.stButton>button[kind="primary"],
 [data-testid="stFormSubmitButton"]>button[kind="primary"]{
-  background:linear-gradient(160deg,#F1DC9C,#D4AF37);border:1px solid #D4AF37;color:var(--ink)}
+  background:#26A9AA;border:1px solid #26A9AA;color:#FFFFFF}
+.stButton>button[kind="primary"]:hover,[data-testid="stFormSubmitButton"]>button[kind="primary"]:hover{background:#1F9394;border-color:#1F9394;color:#fff}
+.stButton>button[kind="primary"] p,[data-testid="stFormSubmitButton"]>button[kind="primary"] p{color:#fff}
+section[data-testid="stSidebar"] .stButton>button[kind="primary"] p,.st-key-qa .stButton>button[kind="primary"] p,
+section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] p,.st-key-qa .stButton>button[data-testid="stBaseButton-primary"] p{color:var(--ink)!important}
 @media (max-width:640px){
   .block-container{padding-left:.8rem;padding-right:.8rem}
   .hello{font-size:2.1rem}.panel{font-size:.7rem}
