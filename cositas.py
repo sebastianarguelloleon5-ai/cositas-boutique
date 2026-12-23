@@ -287,11 +287,11 @@ def init_db():
         if "codigo" not in ccols:
             c.execute("ALTER TABLE clientes ADD COLUMN codigo TEXT")
         c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_cli_codigo ON clientes(codigo)")
-        usados = {r[0] for r in c.execute("SELECT codigo FROM clientes WHERE codigo GLOB 'COSI[0-9][0-9][0-9][0-9]'")}
+        usados = {r[0] for r in c.execute("SELECT codigo FROM clientes WHERE codigo GLOB 'COS[0-9][0-9][0-9][0-9]'")}
         for (cid_,) in c.execute("SELECT id FROM clientes WHERE codigo IS NULL "
-                                 "OR codigo NOT GLOB 'COSI[0-9][0-9][0-9][0-9]'").fetchall():
+                                 "OR codigo NOT GLOB 'COS[0-9][0-9][0-9][0-9]'").fetchall():
             while True:
-                nuevo = "COSI" + "".join(secrets.choice("0123456789") for _ in range(4))
+                nuevo = "COS" + "".join(secrets.choice("0123456789") for _ in range(4))
                 if nuevo not in usados:
                     break
             usados.add(nuevo)
@@ -3381,7 +3381,7 @@ def page_catalogo():
 # ── Código del cliente y pantalla de entrada ────────────────────
 def _codigo_nuevo():
     while True:
-        c = "COSI" + "".join(secrets.choice("0123456789") for _ in range(4))
+        c = "COS" + "".join(secrets.choice("0123456789") for _ in range(4))
         if not q1("SELECT 1 FROM clientes WHERE codigo=?", (c,)):
             return c
 
@@ -3401,7 +3401,7 @@ def regenerar_codigo(cid):
 
 
 def fmt_codigo(c):
-    return f"{c[:4]}-{c[4:]}" if len(c) == 8 else c
+    return f"{c[:3]}-{c[3:]}" if len(c) == 7 and c.startswith("COS") else c
 
 
 MAX_FALLOS, VENTANA_FALLOS = 8, 15 * 60  # 8 intentos fallidos cada 15 min (para todos)
@@ -3444,7 +3444,7 @@ def pin_valido(pin):
 def validar_codigo(texto):
     """Devuelve el id del cliente o None."""
     limpio = re.sub(r"[^A-Za-z0-9]", "", texto or "").upper()
-    if not re.fullmatch(r"COSI\d{4}", limpio):
+    if not re.fullmatch(r"COS\d{4}", limpio):
         return None
     r = q1("SELECT id FROM clientes WHERE codigo=?", (limpio,))
     return r["id"] if r else None
@@ -3468,7 +3468,7 @@ def pantalla_entrada():
     if st.session_state.get("modo_entrada") == "credito":
         with st.form("form_codigo"):
             st.markdown("**💳 Cliente de crédito**")
-            cod = st.text_input("Escribe tu código de cliente", max_chars=12, placeholder="Ej: COSI-0000")
+            cod = st.text_input("Escribe tu código de cliente", max_chars=12, placeholder="Ej: COS-0000")
             ok = st.form_submit_button("Entrar a mi cuenta", type="primary")
         if ok:
             if intentos_bloqueado():
@@ -4315,7 +4315,7 @@ FAQ = [
      "enviarlo por WhatsApp. También puedes activar *enviar varios abonos juntos*. Si el cliente paga de más o no debe nada, "
      "el excedente queda como **saldo a favor** y se descuenta de su próxima compra a crédito.", "Abonos"),
     ({"codigo", "comp", "portal", "enlace", "link", "entrar"}, {"cliente", "clientes", "enviar", "mando", "mandar", "dar", "paso"},
-     "**Código del cliente:** cada cliente tiene un código tipo **COSI-0000**. Abre **Clientes → Abrir expediente** y toca "
+     "**Código del cliente:** cada cliente tiene un código tipo **COS-0000**. Abre **Clientes → Abrir expediente** y toca "
      "*Enviar código* (también hay botón en la lista). Con ese código entra a su portal: ve su saldo, pedidos, fotos y comprobantes. "
      "Se acepta con mayúsculas o minúsculas, con o sin guion.", "Clientes"),
     ({"pedido", "pedidos", "encargo", "encargar", "orden"}, {"nuevo", "crear", "hago", "hacer", "registro", "registrar", "foto", "fotos"},
@@ -4383,9 +4383,9 @@ FAQ = [
      "**Cerrar sesión:** toca **Salir** al final del menú lateral. Se cierra tu sesión del panel y para volver a entrar hay que escribir el PIN.", "Inicio"),
     ({"entrar", "entro", "acceso", "ingresar", "ingreso", "abrir", "abro", "app", "panel"}, {"entrar", "entro", "ingresar", "ingreso", "abrir", "abro", "acceso", "dirección", "direccion", "link", "enlace"},
      "**Entrar a la app:** abre la dirección pública de la app en el navegador del celular o la computadora. Si tiene PIN, te lo pide; "
-     "las clientas entran desde el catálogo con su código (COSI-0000).", "Inicio"),
+     "las clientas entran desde el catálogo con su código (COS-0000).", "Inicio"),
     ({"codigo", "comp"}, {"que", "es", "significa", "sirve"},
-     "**Código COSI:** cada clienta tiene un código tipo COSI-0000. Con ese código entra a su portal para ver su saldo, sus pedidos y comprobantes. "
+     "**Código COS:** cada clienta tiene un código tipo COS-0000. Con ese código entra a su portal para ver su saldo, sus pedidos y comprobantes. "
      "Lo envías desde **Clientes → Abrir expediente → Enviar código**.", "Clientes"),
     ({"asistente"}, {"que", "hace", "sirve", "es", "puede", "puedes", "para"},
      "**Asistente:** es este chat. Le escribes preguntas sobre tus clientas, cobros, ventas, compras, gastos e inventario, o cómo hacer algo en la app, y responde con tus datos. Solo consulta: no registra ni cambia nada, y tus datos no salen del servidor.", "Asistente"),
@@ -4500,7 +4500,7 @@ MANUAL = [
      "o **📥 Importar clientes con su saldo** desde Excel/CSV. Cada clienta tiene **Abrir expediente** y **📲 Enviar código** (le manda por WhatsApp su código de acceso).", "Clientes"),
     ("Expediente de la clienta", "expediente cuenta clienta detalle movimientos historial editar eliminar corregir cargo manual estado de cuenta codigo enlaces devolver",
      "**Expediente:** es la cuenta completa de una clienta. Arriba: su saldo, **💵 Registrar abono** y **🛍️ Nuevo pedido a crédito**. Secciones:\n\n"
-     "- **🔗 Código y enlaces para el cliente:** su código COSI-0000 y su enlace personal; puedes generar uno nuevo (el anterior deja de servir).\n"
+     "- **🔗 Código y enlaces para el cliente:** su código COS-0000 y su enlace personal; puedes generar uno nuevo (el anterior deja de servir).\n"
      "- **🧾 Ver imagen del estado de cuenta:** la imagen con su saldo y movimientos (**⬇️ Descargar PNG**) para mandarla por WhatsApp.\n"
      "- **Movimientos:** todos sus cargos y abonos.\n"
      "- **➕ Cargo manual (artículo fuera del catálogo):** suma algo a su deuda con descripción y monto.\n"
@@ -4508,7 +4508,7 @@ MANUAL = [
      "- **✏️ Editar cliente:** nombre, teléfono y cuota (*Guardar cambios*). También permite **eliminarla**, pero **solo si no tiene movimientos ni pedidos**.\n"
      "- **🗑️ Corregir un movimiento:** borra un abono, devolución o cargo manual hecho por error (con casilla de confirmación).", "Clientes"),
     ("Código y portal de la clienta", "codigo comp portal clienta acceso entrar enlace token cliente de credito pin seguridad link personal pestana pestanas mi cuenta mis pedidos mis recibos intentos",
-     "**Código COSI-0000:** cada clienta tiene uno. En el catálogo toca **Cliente de crédito**, escribe su código y entra a su **portal**: ve *Mi cuenta* (cuota, total abonado, saldo y si ya abonó la quincena), "
+     "**Código COS-0000:** cada clienta tiene uno. En el catálogo toca **Cliente de crédito**, escribe su código y entra a su **portal**: ve *Mi cuenta* (cuota, total abonado, saldo y si ya abonó la quincena), "
      "*Mis pedidos*, *Mis recibos* y el *Catálogo* para hacer pedidos. Se acepta en mayúsculas o minúsculas, con o sin guion. Hay **límite de intentos fallidos** (8 cada 15 minutos). "
      "También tiene un enlace personal; si lo renuevas, el viejo deja de funcionar. Nunca ve las cuentas de otras clientas.", "Clientes"),
     ("Catálogo público", "catalogo publico visitante enlace link compartir ver productos pedir whatsapp cliente normal entrada vitrina",
