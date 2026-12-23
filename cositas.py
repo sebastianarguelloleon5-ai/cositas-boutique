@@ -1029,7 +1029,7 @@ def font(size, bold=False):
         return ImageFont.load_default()
 
 
-def dibujar_lema(d, W, y, color=(138, 101, 38), oro=(212, 162, 76)):
+def dibujar_lema(d, W, y, color=(160, 125, 20), oro=(212, 162, 76)):
     """Frase de la marca centrada: corazón dorado y el lema en cursiva."""
     d.line((120, y, W / 2 - 30, y), fill=oro, width=2)
     d.line((W / 2 + 30, y, W - 120, y), fill=oro, width=2)
@@ -1038,7 +1038,7 @@ def dibujar_lema(d, W, y, color=(138, 101, 38), oro=(212, 162, 76)):
 
 
 def dibujar_encabezado(img, d, W, DY, subtitulo, numero):
-    MAGENTA, ORO, CLARO = (138, 101, 38), (232, 194, 122), (241, 229, 211)
+    MAGENTA, ORO, CLARO = (160, 125, 20), (232, 194, 122), (241, 229, 211)
     d.rounded_rectangle((30, 30, W - 30, 240 + DY), radius=28, fill=MAGENTA)
     d.rectangle((30, 140, W - 30, 240 + DY), fill=MAGENTA)
     d.line((210, 232 + DY, W - 210, 232 + DY), fill=ORO, width=4)
@@ -1065,7 +1065,7 @@ def datos_recibo(pid):
 def comprobante_png(p):
     W, H, PAD = 800, 1310, 60
     DY = 110  # desplazamiento por el logo del encabezado
-    MAGENTA, VERDE, ROJO = (138, 101, 38), (22, 163, 74), (220, 38, 38)
+    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
     OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
     ORO = (232, 194, 122)
 
@@ -1220,7 +1220,7 @@ def comprobante_pedido_png(pid):
     filas_base = 3 + (1 if ped["cliente"] else 0)
     H = (290 + DY) + 66 * filas_base + 56 + 62 * len(items) + 126 \
         + (110 if ped["forma_pago"] == "Crédito" else 0) + 230
-    MAGENTA, VERDE, ROJO = (138, 101, 38), (22, 163, 74), (220, 38, 38)
+    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
     OSCURO, GRIS, CLARO, ORO = (43, 34, 32), (107, 114, 128), (241, 229, 211), (232, 194, 122)
     img = Image.new("RGB", (W, H), (247, 240, 232))
     d = ImageDraw.Draw(img)
@@ -1302,7 +1302,7 @@ def estado_cuenta_png(cid):
              "ORDER BY fecha DESC, id DESC LIMIT 6", (cid,))
     W, PAD, DY = 800, 60, 110
     H = (290 + DY) + 66 * 3 + 150 + 60 + 58 * max(len(movs), 1) + 230
-    MAGENTA, VERDE, ROJO = (138, 101, 38), (22, 163, 74), (220, 38, 38)
+    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
     OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
     img = Image.new("RGB", (W, H), (247, 240, 232))
     d = ImageDraw.Draw(img)
@@ -1359,7 +1359,7 @@ def boton_enviar_imagen(png, nombre_archivo, texto, telefono, etiqueta="📲 Env
     cuerpo = json.dumps(datos).replace("</", "<\\/")
     components.html(f"""
     <button id="b" style="width:100%;height:52px;border:0;border-radius:12px;font:600 16px Poppins,Arial,sans-serif;
-      color:#fff;background:linear-gradient(135deg,#9C7430,#7A5720);cursor:pointer"></button>
+      color:#fff;background:linear-gradient(135deg,#C9A227,#8C6D10);cursor:pointer"></button>
     <script>
     const D = {cuerpo};
     const b = document.getElementById('b'); b.textContent = D.label;
@@ -1423,7 +1423,7 @@ def resumen_abonos_png(cid, ids):
                      "FROM movimientos_credito WHERE cliente_id=?", (cid,))[0])
     W, PAD, DY = 800, 60, 110
     H = (290 + DY) + 66 + 70 + 58 * len(pagos) + 270 + 190
-    MAGENTA, VERDE, ROJO = (138, 101, 38), (22, 163, 74), (220, 38, 38)
+    MAGENTA, VERDE, ROJO = (160, 125, 20), (22, 163, 74), (220, 38, 38)
     OSCURO, GRIS, CLARO = (43, 34, 32), (107, 114, 128), (241, 229, 211)
     img = Image.new("RGB", (W, H), (247, 240, 232))
     d = ImageDraw.Draw(img)
@@ -1541,14 +1541,9 @@ def svg(name, size=34):
 
 
 def swoosh(uid, w=260, heart=True):
-    corazon = ('<path d="M228 8c-4-6-14-2-10 7 3 6 10 10 10 10s7-4 10-10c4-9-6-13-10-7z" '
-               f'stroke="url(#{uid})" fill="none" stroke-width="2.5" stroke-linejoin="round"/>') if heart else ""
-    return flat(f'''<svg viewBox="0 0 260 46" width="{w}" class="swoosh">
-      <defs><linearGradient id="{uid}" x1="0" x2="1">
-        <stop offset="0" stop-color="#f3d38a"/><stop offset=".5" stop-color="#c8903a"/>
-        <stop offset="1" stop-color="#f3d38a"/></linearGradient></defs>
-      <path d="M4 38C60 46 120 18 190 30c20 4 28-2 36-12" stroke="url(#{uid})" fill="none"
-        stroke-width="2.6" stroke-linecap="round"/>{corazon}</svg>''')
+    return flat(f'''<svg viewBox="0 0 260 14" width="{w}" class="swoosh" aria-hidden="true">
+      <path d="M0 7H118M142 7H260" stroke="#C9A227" stroke-width="1"/>
+      <path d="M130 1L136 7L130 13L124 7Z" fill="#C9A227"/></svg>''')
 
 
 def logo_html(dark=False):
@@ -1626,7 +1621,7 @@ def page_inicio():
                         st.markdown(f"🔔 {texto}")
                         st.button(f"Ver {destino}", key=f"av_{i}", on_click=go, args=(destino,),
                                   use_container_width=True)
-                st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#7A5720">'
+                st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#8C6D10">'
                             '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>'
                             + ('<span class="dot"></span>' if avisos else ""), unsafe_allow_html=True)
     st.markdown(flat(f'''
@@ -1654,7 +1649,7 @@ def page_inicio():
                  on_click=go, args=("Reportes",))
 
     st.markdown(flat(f'''
-    <div class="sec"><svg viewBox="0 0 24 24" width="30" height="30" fill="#8A6526">
+    <div class="sec"><svg viewBox="0 0 24 24" width="30" height="30" fill="#A8861A">
       <rect x="3" y="12" width="5" height="9" rx="1"/><rect x="10" y="4" width="5" height="17" rx="1"/>
       <rect x="17" y="9" width="4" height="12" rx="1"/></svg><span>Resumen del mes</span></div>
     <div class="rcard">
@@ -2646,7 +2641,7 @@ def page_gastos():
     por_cat = {}
     for f in filas:
         por_cat[f["categoria"]] = por_cat.get(f["categoria"], 0) + f["monto"]
-    st.bar_chart(pd.Series(por_cat, name="Gasto"), color="#9C7430")
+    st.bar_chart(pd.Series(por_cat, name="Gasto"), color="#C9A227")
     st.dataframe(pd.DataFrame([{
         "Fecha": fecha_corta(f["fecha"]), "Categoría": f["categoria"], "Descripción": f["descripcion"],
         "Método": f["metodo"], "Monto": money(f["monto"])} for f in filas]), hide_index=True)
@@ -3074,7 +3069,7 @@ def page_reportes():
         a, b = mes_rango(d)
         serie.append({"Mes": f"{d.year}-{d.month:02d}", "Ventas": ventas_rango(a, b),
                       "Compras": compras_rango(a, b), "Gastos": gastos_rango(a, b)})
-    st.bar_chart(pd.DataFrame(serie).set_index("Mes"), color=["#9C7430", "#d4a24c", "#6b7280"])
+    st.bar_chart(pd.DataFrame(serie).set_index("Mes"), color=["#C9A227", "#d4a24c", "#6b7280"])
 
     c1, c2 = st.columns(2)
     with c1:
@@ -3166,19 +3161,19 @@ CSS_PUBLICO = """<style>
     [data-testid="stHeader"],footer{display:none!important}
     .block-container{max-width:760px;padding-top:.6rem}
     .cat-head{text-align:center}
-    .cat-head img{width:100%;max-width:360px;border-radius:26px;box-shadow:0 8px 24px rgba(156,116,48,.18)}
-    .cat-head h1{font-family:'Playfair Display',serif;color:#7A5720;margin:.5rem 0 0;font-size:1.9rem}
+    .cat-head img{width:100%;max-width:360px;border-radius:26px;box-shadow:0 8px 24px rgba(201,162,39,.18)}
+    .cat-head h1{font-family:'Playfair Display',serif;color:#8C6D10;margin:.5rem 0 0;font-size:1.9rem}
     .cat-head p{opacity:.75;margin:0 0 .8rem}
-    .cat-sec{font-family:'Playfair Display',serif;font-weight:700;font-size:1.35rem;color:#7A5720;
+    .cat-sec{font-family:'Playfair Display',serif;font-weight:700;font-size:1.35rem;color:#8C6D10;
       margin:1.2rem 0 .4rem;border-bottom:1.5px solid #E2D2B8;padding-bottom:.2rem}
-    .cat-lema{text-align:center;font-family:'Great Vibes',cursive;font-size:2rem;color:#7A5720;margin:2rem 0 1rem}
+    .cat-lema{text-align:center;font-family:'Great Vibes',cursive;font-size:2rem;color:#8C6D10;margin:2rem 0 1rem}
     .cat-name{font-weight:600;line-height:1.25;min-height:2.5em}
-    .cat-price{font-weight:700;color:#8A6526;font-size:1.1rem}
+    .cat-price{font-weight:700;color:#A8861A;font-size:1.1rem}
     .cat-out{color:#dc2626;font-weight:600}
     .st-key-catgrid [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:.6rem}
     .st-key-catgrid [data-testid="stColumn"],.st-key-catgrid [data-testid="column"]{min-width:0!important;
       flex:1 1 0!important;width:auto!important}
-    .pt-hello{font-family:'Playfair Display',serif;font-weight:700;font-size:1.7rem;color:#7A5720;margin:.2rem 0 .4rem}
+    .pt-hello{font-family:'Playfair Display',serif;font-weight:700;font-size:1.7rem;color:#8C6D10;margin:.2rem 0 .4rem}
     </style>"""
 
 
@@ -3825,149 +3820,139 @@ def seccion_respaldos_github():
 # ═══════════════════════════════════════════════════════════════
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Poppins:wght@400;500;600;700&display=swap');
-:root{--m1:#9C7430;--m2:#7A5720;--ink:#2B2220;--line:#E2D2B8;--gold:#d4a24c}
-.stApp{background:linear-gradient(180deg,#F7F0E8 0%,#F1E5D3 100%);color:var(--ink)}
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@400;500;600&display=swap');
+:root{--gold:#C9A227;--gold-l:#E8CF86;--champ:#F4E7C3;--gold-t:#8C6D10;--ink:#2A241C;--cream:#FBF7EE;--line:#E9DCB8;--card:#FFFFFF}
+.stApp{background:var(--cream);color:var(--ink)}
 .stApp,.stApp p,.stApp label,.stApp input,.stApp textarea,.stApp button,.stApp li,.stApp small,
-.stApp [data-baseweb="select"] *{font-family:'Poppins',sans-serif}
+.stApp [data-baseweb="select"] *{font-family:'Jost',sans-serif}
 header[data-testid="stHeader"]{background:transparent}
-.block-container{max-width:1100px;padding-top:1.4rem;padding-bottom:4rem}
+.block-container{max-width:1100px;padding-top:1.6rem;padding-bottom:4rem}
 
-/* ── Barra lateral ─────────────────────────────── */
-section[data-testid="stSidebar"]>div:first-child{
-  background:
-   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 295 300'><path d='M0 300V215C80 205 205 150 295 50V300Z' fill='%23ffffff' fill-opacity='.10'/><path d='M0 215C80 205 205 150 295 50' stroke='%23e8c27a' stroke-width='3' fill='none'/></svg>") bottom/100% auto no-repeat,
-   linear-gradient(180deg,#3E2E22 0%,#5E4426 55%,#7A5720 100%);
-}
-@media (min-width:992px){section[data-testid="stSidebar"]{width:295px!important;min-width:295px!important}}
-section[data-testid="stSidebar"] *{color:#fff}
+/* ── Barra lateral: marfil con filo dorado ─────── */
+section[data-testid="stSidebar"]>div:first-child{background:#FFFDF7;border-right:1px solid var(--line);
+  box-shadow:inset -3px 0 0 #F6EDD3}
+@media (min-width:992px){section[data-testid="stSidebar"]{width:285px!important;min-width:285px!important}}
+section[data-testid="stSidebar"] *{color:var(--ink)}
 section[data-testid="stSidebar"] .stButton>button{
   justify-content:flex-start;gap:14px;background:transparent;border:0;box-shadow:none;
-  font-size:1.08rem;font-weight:500;padding:.62rem 1rem;border-radius:14px}
-section[data-testid="stSidebar"] .stButton>button:hover{background:rgba(255,255,255,.14)}
+  font-size:1.02rem;font-weight:500;letter-spacing:.02em;padding:.58rem 1rem;border-radius:10px}
+section[data-testid="stSidebar"] .stButton>button:hover{background:#F8F0DC}
+section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.45rem!important;color:var(--gold)!important}
 section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"],
 section[data-testid="stSidebar"] .stButton>button[kind="primary"]{
-  background:linear-gradient(90deg,#B8924A,#9C7430);box-shadow:0 4px 14px rgba(0,0,0,.18)}
-section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.7rem!important}
-section[data-testid="stSidebar"] .stButton{margin-bottom:-.35rem}
-.side-logo{text-align:center;padding:.4rem 0 1rem}
-.side-logo img{width:200px;max-width:80%;border-radius:50%;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+  background:linear-gradient(90deg,#F1DC9C,#D9B64E);box-shadow:0 3px 10px rgba(201,162,39,.25)}
+section[data-testid="stSidebar"] .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
+section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--ink)!important}
+section[data-testid="stSidebar"] .stButton{margin-bottom:-.4rem}
+.side-logo{text-align:center;padding:.6rem 0 .8rem}
+.side-logo img{width:190px;max-width:82%;border-radius:0;box-shadow:none}
 .login-logo{text-align:center;padding:1rem 0}
-.login-logo img{width:260px;max-width:80%;border-radius:50%;box-shadow:0 8px 24px rgba(156,116,48,.25)}
-.bnr-logo{flex:0 0 36%;max-width:36%;height:auto;border-radius:50%;margin:10px 0 10px 14px;
-  box-shadow:0 6px 18px rgba(156,116,48,.25)}
+.login-logo img{width:280px;max-width:80%;border-radius:0;box-shadow:none}
+.bnr-logo{flex:0 0 30%;max-width:30%;height:auto;border-radius:50%;margin:14px 0 14px 18px;border:1px solid var(--line)}
 .logo{text-align:center;padding:.3rem 0 1rem}
-.logo .logo-bag{display:block;margin:0 auto -4px}
-.logo .script{font-family:'Great Vibes',cursive;font-size:2.9rem;line-height:1;color:#fff}
-.logo .sub{letter-spacing:.38em;color:#f5d9a8;font-size:.95rem;margin-top:2px;padding-left:.38em}
-.logo .swoosh{display:block;margin:2px auto 0}
-.logo.dark .script{color:#7A5720}.logo.dark .sub{color:#7a6a60}
-
-.logo-img{width:200px;max-width:80%}
+.logo-img{width:190px;max-width:82%}
 .bnr-word{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
-.beta{display:block;width:max-content;margin:-.4rem auto .8rem;padding:2px 12px;border-radius:999px;border:1px solid #E2C98F;color:#F5E6C8!important;font-size:.75rem;letter-spacing:.2em}
-hr.sep{border:0;border-top:1.5px solid rgba(255,255,255,.55);margin:.9rem .4rem .5rem}
+.beta{display:block;width:max-content;margin:-.2rem auto 1rem;padding:2px 14px;border:1px solid var(--gold);
+  color:var(--gold-t)!important;font-size:.7rem;letter-spacing:.32em}
+hr.sep{border:0;border-top:1px solid var(--line);margin:.9rem .4rem .5rem}
 
-/* ── Encabezado y tarjetas del inicio ──────────── */
+/* ── Encabezado del inicio ─────────────────────── */
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.hello{font-family:'Playfair Display',serif;font-style:italic;font-weight:700;font-size:3.1rem;
-  line-height:1.05;color:#7A5720}
-.panel{font-family:'Playfair Display',serif;font-weight:600;font-size:1.55rem;color:var(--ink)}
+.hello{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2.9rem;line-height:1.05;color:var(--ink);letter-spacing:.01em}
+.panel{font-size:.82rem;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:var(--gold-t);margin-top:.5rem}
 .swoosh{max-width:100%;height:auto}
-.topicons{display:flex;gap:14px;padding-top:.4rem}
+.topicons{display:flex;gap:12px;padding-top:.4rem}
 .st-key-topbar [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:flex-start;gap:12px}
 .st-key-topbar [data-testid="stColumn"]:first-child{flex:1 1 0!important;min-width:0!important}
 .st-key-topbar [data-testid="stColumn"]:last-child{flex:0 0 auto!important;width:auto!important;min-width:0!important}
-.st-key-topicons{flex-direction:row!important;gap:14px!important;padding-top:.4rem;position:relative;width:auto}
+.st-key-topicons{flex-direction:row!important;gap:12px!important;padding-top:.4rem;position:relative;width:auto}
 .st-key-topicons [data-testid="stPopover"]{width:auto}
-.st-key-topicons [data-testid="stPopover"] button{width:56px;height:56px;min-height:56px;border-radius:50%;background:#fff;
-  border:0;box-shadow:0 6px 16px rgba(156,116,48,.14);padding:0;justify-content:center;color:#2B2220}
-.st-key-topicons [data-testid="stPopover"] button [data-testid="stIconMaterial"]{font-size:1.9rem}
+.st-key-topicons [data-testid="stPopover"] button{width:50px;height:50px;min-height:50px;border-radius:50%;background:#fff;
+  border:1px solid var(--line);box-shadow:none;padding:0;justify-content:center;color:var(--ink)}
+.st-key-topicons [data-testid="stPopover"] button [data-testid="stIconMaterial"]{font-size:1.6rem}
 .st-key-topicons [data-testid="stPopover"] button svg{display:none}
 .st-key-topicons .circ{position:static}
-.st-key-topicons .dot{left:40px;right:auto;top:10px;pointer-events:none;z-index:5}
-.circ{position:relative;width:56px;height:56px;border-radius:50%;background:#fff;display:flex;
-  align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(156,116,48,.18)}
-.circ.pink{background:#EADBC2}
-.dot{position:absolute;top:5px;right:6px;width:13px;height:13px;border-radius:50%;background:#ef4444;
-  border:2px solid #fff}
-.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.3rem 0 .4rem}
-.kcard,.rcard{border:1.5px solid var(--line);box-shadow:0 6px 18px rgba(156,116,48,.12);
-  background:linear-gradient(180deg,#fff,#FBF6EF)}
-.kcard{border-radius:22px;padding:14px 6px;text-align:center}
-.kcard svg,.rcard svg{color:#8A6526}
-.kl{font-size:.95rem}
-.kv{font-weight:700;font-size:1.5rem;line-height:1.3}
-.sec{display:flex;align-items:center;gap:10px;margin:1.4rem 0 .8rem;color:#8A6526;
-  border-top:1.5px solid rgba(226,210,184,.6);padding-top:1.1rem}
-.sec span{font-family:'Playfair Display',serif;font-weight:700;font-size:1.55rem;color:var(--ink)}
-.rcard{display:grid;grid-template-columns:repeat(3,1fr);border-radius:22px;padding:18px 4px;text-align:center}
-.rcard>div+div{border-left:1.5px solid #E2D2B8}
-.banner{display:flex;align-items:center;gap:6px;margin-top:1.2rem;border-radius:26px;overflow:hidden;
-  border:1.5px solid var(--line);background:linear-gradient(120deg,#F4EADB,#FBF6EF 60%,#EADBC2);
-  box-shadow:0 6px 18px rgba(156,116,48,.12)}
-.bnr-svg{flex:0 0 42%;max-width:42%;height:auto}
-.bnr-text{flex:1;text-align:center;padding:10px 14px 10px 0}
-.bnr-text .script{font-family:'Great Vibes',cursive;font-size:3.1rem;color:#7A5720;line-height:1.05}
-.bnr-lema{font-family:'Great Vibes',cursive;font-size:1.6rem;color:#7A5720;margin-top:2px}
-.bnr-text .sub{letter-spacing:.35em;color:#555;font-size:1.05rem;padding-left:.35em}
+.st-key-topicons .dot{left:36px;right:auto;top:8px;pointer-events:none;z-index:5}
+.circ{position:relative;width:50px;height:50px;border-radius:50%;background:#fff;display:flex;
+  align-items:center;justify-content:center;border:1px solid var(--line)}
+.circ.pink{background:var(--champ);border-color:var(--gold-l)}
+.dot{position:absolute;top:5px;right:6px;width:11px;height:11px;border-radius:50%;background:#B4232F;border:2px solid #fff}
 
-/* ── Accesos rápidos (botones como tarjetas) ───── */
+/* ── Tarjetas ──────────────────────────────────── */
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.4rem 0 .4rem}
+.kcard,.rcard{border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px rgba(42,36,28,.04)}
+.kcard{border-radius:6px;padding:16px 8px 14px;text-align:center;border-top:2px solid var(--gold)}
+.kcard svg,.rcard svg{color:var(--gold)}
+.kl{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#6B604E}
+.kv{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.7rem;line-height:1.3}
+.sec{display:flex;align-items:center;gap:10px;margin:1.6rem 0 .8rem;color:var(--gold);
+  border-top:1px solid var(--line);padding-top:1.1rem}
+.sec span{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.45rem;color:var(--ink)}
+.rcard{display:grid;grid-template-columns:repeat(3,1fr);border-radius:6px;padding:18px 4px;text-align:center}
+.rcard>div+div{border-left:1px solid var(--line)}
+.banner{display:flex;align-items:center;gap:6px;margin-top:1.4rem;border-radius:6px;overflow:hidden;
+  border:1px solid var(--line);background:#FFFDF7}
+.bnr-svg{flex:0 0 42%;max-width:42%;height:auto}
+.bnr-text{flex:1;text-align:center;padding:14px 18px 14px 0}
+.bnr-lema{font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.25rem;color:var(--gold-t);margin-top:4px}
+
+/* ── Accesos rápidos ───────────────────────────── */
 .st-key-qa [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:.8rem}
 .st-key-qa [data-testid="stColumn"],.st-key-qa [data-testid="column"]{min-width:0!important;
   flex:1 1 0!important;width:auto!important}
-.st-key-qa .stButton>button{height:150px;flex-direction:column;gap:.35rem;border-radius:22px;
-  border:1.5px solid var(--line);background:linear-gradient(180deg,#FBF6EF,#F1E5D3);color:#5A3E12;
-  box-shadow:0 6px 16px rgba(156,116,48,.14);padding:.5rem}
-.st-key-qa .stButton>button>div{flex-direction:column;gap:.35rem}
+.st-key-qa .stButton>button{height:140px;flex-direction:column;gap:.45rem;border-radius:6px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(42,36,28,.04);padding:.6rem}
+.st-key-qa .stButton>button:hover{border-color:var(--gold);background:#FFFCF4}
+.st-key-qa .stButton>button>div{flex-direction:column;gap:.45rem}
+.st-key-qa .stButton>button>div>span{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.st-key-qa [data-testid="stColumn"]>div,.st-key-qa .stElementContainer,.st-key-qa .stButton,.st-key-qa .stButton>button{width:100%!important}
 .st-key-qa .stButton>button[data-testid="stBaseButton-primary"],
-.st-key-qa .stButton>button[kind="primary"]{background:linear-gradient(180deg,#9C7430,#7A5720);color:#fff;border:0}
-.st-key-qa button [data-testid="stIconMaterial"]{font-size:2.7rem!important}
-.st-key-qa button p{font-size:1rem;font-weight:500;line-height:1.2;text-align:center}
+.st-key-qa .stButton>button[kind="primary"]{background:linear-gradient(160deg,#F1DC9C,#D4AF37);color:var(--ink);border:1px solid #D4AF37}
+.st-key-qa button [data-testid="stIconMaterial"]{font-size:2.3rem!important;color:var(--gold)}
+.st-key-qa .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
+.st-key-qa .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--ink)}
+.st-key-qa button p{font-size:.92rem;font-weight:500;letter-spacing:.03em;line-height:1.2;text-align:center}
 
 /* ── Páginas internas ──────────────────────────── */
-.ptitle{font-family:'Playfair Display',serif;font-weight:700;font-size:2rem;color:#7A5720;line-height:1.15}
-.psub{opacity:.7;margin:.1rem 0 1rem}
+.ptitle{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2.1rem;color:var(--ink);line-height:1.15}
+.psub{color:#6B604E;margin:.15rem 0 1rem;letter-spacing:.02em}
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:.4rem 0 1rem}
-.kpi{border-radius:16px;padding:12px 16px;background:#fff;border:1.5px solid var(--line);
-  border-left:6px solid #94a3b8;box-shadow:0 4px 12px rgba(156,116,48,.08)}
-.kpi .l{font-size:.78rem;opacity:.72}
-.kpi .v{font-size:1.45rem;font-weight:700;line-height:1.25}
-.kpi.green{border-left-color:#16a34a}.kpi.green .v{color:#16a34a}
-.kpi.red{border-left-color:#dc2626}.kpi.red .v{color:#dc2626}
-.kpi.amber{border-left-color:#f59e0b}.kpi.amber .v{color:#d97706}
-.kpi.blue{border-left-color:#8A6526}.kpi.blue .v{color:#8A6526}
-.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
-.badge.green{background:rgba(22,163,74,.16);color:#16a34a}
-.badge.red{background:rgba(220,38,38,.16);color:#dc2626}
-.badge.amber{background:rgba(245,158,11,.2);color:#d97706}
-.badge.blue{background:rgba(156,116,48,.14);color:#7A5720}
+.kpi{border-radius:6px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-top:2px solid #B9AE98}
+.kpi .l{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:#6B604E}
+.kpi .v{font-family:'Bodoni Moda',serif;font-size:1.5rem;font-weight:500;line-height:1.3}
+.kpi.green{border-top-color:#2F7A4B}.kpi.green .v{color:#2F7A4B}
+.kpi.red{border-top-color:#B4232F}.kpi.red .v{color:#B4232F}
+.kpi.amber{border-top-color:#C98A12}.kpi.amber .v{color:#9A6608}
+.kpi.blue{border-top-color:var(--gold)}.kpi.blue .v{color:var(--gold-t)}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.badge.green{background:rgba(47,122,75,.12);color:#2F7A4B}
+.badge.red{background:rgba(180,35,47,.12);color:#B4232F}
+.badge.amber{background:rgba(201,138,18,.16);color:#9A6608}
+.badge.blue{background:rgba(201,162,39,.16);color:var(--gold-t)}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.cname{font-size:1.1rem;font-weight:600}
+.cname{font-size:1.08rem;font-weight:600}
 .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cgrid small{display:block;opacity:.65;font-size:.72rem}
+.cgrid small{display:block;color:#6B604E;font-size:.72rem}
 .cgrid b{font-size:.98rem}
 .noimg{font-size:2.6rem;text-align:center;opacity:.6}
-[data-testid="stVerticalBlockBorderWrapper"]{border-radius:20px;border-color:var(--line);
-  background:rgba(255,255,255,.72)}
-[data-testid="stExpander"]{border-radius:16px;border-color:var(--line);background:rgba(255,255,255,.6)}
+[data-testid="stVerticalBlockBorderWrapper"]{border-radius:6px;border-color:var(--line);background:#fff}
+[data-testid="stExpander"]{border-radius:6px;border-color:var(--line);background:#fff}
 .stButton>button,.stDownloadButton>button,.stLinkButton>a,[data-testid="stPopover"] button{
-  width:100%;border-radius:12px;font-weight:600}
+  width:100%;border-radius:6px;font-weight:500;letter-spacing:.02em}
 .stButton>button[data-testid="stBaseButton-primary"],.stButton>button[kind="primary"],
 [data-testid="stFormSubmitButton"]>button[kind="primary"]{
-  background:linear-gradient(135deg,#9C7430,#7A5720);border:0;color:#fff}
+  background:linear-gradient(160deg,#F1DC9C,#D4AF37);border:1px solid #D4AF37;color:var(--ink)}
 @media (max-width:640px){
   .block-container{padding-left:.8rem;padding-right:.8rem}
-  .hello{font-size:2.2rem}.panel{font-size:1.15rem}
-  .circ{width:44px;height:44px}
-  .st-key-topicons [data-testid="stPopover"] button{width:44px;height:44px;min-height:44px}
-  .kgrid{gap:8px}.kv{font-size:1.05rem}.kl{font-size:.78rem}
+  .hello{font-size:2.1rem}.panel{font-size:.7rem}
+  .circ{width:42px;height:42px}
+  .st-key-topicons [data-testid="stPopover"] button{width:42px;height:42px;min-height:42px}
+  .kgrid{gap:8px}.kv{font-size:1.15rem}.kl{font-size:.66rem}
   .kpi-grid{grid-template-columns:1fr 1fr}.kpi .v{font-size:1.15rem}
   .cgrid{grid-template-columns:1fr 1fr}
-  .st-key-qa .stButton>button{height:120px}
-  .st-key-qa button [data-testid="stIconMaterial"]{font-size:2rem!important}
-  .st-key-qa button p{font-size:.78rem}
-  .bnr-text .script{font-size:2rem}
+  .st-key-qa .stButton>button{height:112px}
+  .st-key-qa button [data-testid="stIconMaterial"]{font-size:1.8rem!important}
+  .st-key-qa button p{font-size:.76rem}
 }
 </style>
 """
@@ -5709,8 +5694,8 @@ def main():
 
     st.session_state.setdefault("nav", "Inicio")
     with st.sidebar:
-        if logo_circ_uri():
-            st.markdown('<div class="side-logo"><img src="' + logo_circ_uri() + '" alt="Cositas Boutique"></div>',
+        if logo_texto_uri():
+            st.markdown('<div class="side-logo"><img src="' + logo_texto_uri() + '" alt="Cositas Boutique"></div>',
                         unsafe_allow_html=True)
         else:
             st.markdown(logo_html(), unsafe_allow_html=True)
