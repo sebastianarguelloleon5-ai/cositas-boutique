@@ -3829,32 +3829,32 @@ header[data-testid="stHeader"]{background:transparent}
 .block-container{max-width:1100px;padding-top:1.6rem;padding-bottom:4rem}
 
 /* ── Barra lateral: marfil con filo dorado ─────── */
-section[data-testid="stSidebar"]>div:first-child{background:#FFFDF7;border-right:1px solid var(--line);
-  box-shadow:inset -3px 0 0 #F6EDD3}
+section[data-testid="stSidebar"]>div:first-child{
+  background:linear-gradient(180deg,#FBF1D3 0%,#EED78F 45%,#D9B44A 100%);border-right:1px solid #C9A227}
 @media (min-width:992px){section[data-testid="stSidebar"]{width:285px!important;min-width:285px!important}}
 section[data-testid="stSidebar"] *{color:var(--ink)}
 section[data-testid="stSidebar"] .stButton>button{
   justify-content:flex-start;gap:14px;background:transparent;border:0;box-shadow:none;
   font-size:1.02rem;font-weight:500;letter-spacing:.02em;padding:.58rem 1rem;border-radius:10px}
-section[data-testid="stSidebar"] .stButton>button:hover{background:#F8F0DC}
-section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.45rem!important;color:var(--gold)!important}
+section[data-testid="stSidebar"] .stButton>button:hover{background:rgba(255,255,255,.35)}
+section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{font-size:1.45rem!important;color:#5C4A12!important}
 section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"],
 section[data-testid="stSidebar"] .stButton>button[kind="primary"]{
-  background:linear-gradient(90deg,#F1DC9C,#D9B64E);box-shadow:0 3px 10px rgba(201,162,39,.25)}
+  background:#FFFDF7;box-shadow:0 4px 14px rgba(92,74,18,.18)}
 section[data-testid="stSidebar"] .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
 section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--ink)!important}
 section[data-testid="stSidebar"] .stButton{margin-bottom:-.4rem}
 .side-logo{text-align:center;padding:.6rem 0 .8rem}
-.side-logo img{width:190px;max-width:82%;border-radius:0;box-shadow:none}
+.side-logo img{width:176px;max-width:78%;border-radius:50%;background:#FFFDF7;padding:6px;border:2px solid #C9A227;box-shadow:0 0 0 5px #FFFDF7,0 0 0 6px #C9A227,0 10px 26px rgba(92,74,18,.22)}
 .login-logo{text-align:center;padding:1rem 0}
 .login-logo img{width:280px;max-width:80%;border-radius:0;box-shadow:none}
 .bnr-logo{flex:0 0 30%;max-width:30%;height:auto;border-radius:50%;margin:14px 0 14px 18px;border:1px solid var(--line)}
 .logo{text-align:center;padding:.3rem 0 1rem}
 .logo-img{width:190px;max-width:82%}
 .bnr-word{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
-.beta{display:block;width:max-content;margin:-.2rem auto 1rem;padding:2px 14px;border:1px solid var(--gold);
-  color:var(--gold-t)!important;font-size:.7rem;letter-spacing:.32em}
-hr.sep{border:0;border-top:1px solid var(--line);margin:.9rem .4rem .5rem}
+.beta{display:block;width:max-content;margin:.4rem auto 1rem;padding:2px 14px;border:1px solid #5C4A12;
+  color:#3E3210!important;font-size:.7rem;letter-spacing:.32em}
+hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem}
 
 /* ── Encabezado del inicio ─────────────────────── */
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -5694,8 +5694,8 @@ def main():
 
     st.session_state.setdefault("nav", "Inicio")
     with st.sidebar:
-        if logo_texto_uri():
-            st.markdown('<div class="side-logo"><img src="' + logo_texto_uri() + '" alt="Cositas Boutique"></div>',
+        if logo_circ_uri():
+            st.markdown('<div class="side-logo"><img src="' + logo_circ_uri() + '" alt="Cositas Boutique"></div>',
                         unsafe_allow_html=True)
         else:
             st.markdown(logo_html(), unsafe_allow_html=True)
