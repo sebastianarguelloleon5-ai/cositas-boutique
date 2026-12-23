@@ -3444,7 +3444,7 @@ def pin_valido(pin):
 def validar_codigo(texto):
     """Devuelve el id del cliente o None."""
     limpio = re.sub(r"[^A-Za-z0-9]", "", texto or "").upper()
-    if not re.fullmatch(r"COMP\d{4}", limpio):
+    if not re.fullmatch(r"COSI\d{4}", limpio):
         return None
     r = q1("SELECT id FROM clientes WHERE codigo=?", (limpio,))
     return r["id"] if r else None
@@ -4385,7 +4385,7 @@ FAQ = [
      "**Entrar a la app:** abre la dirección pública de la app en el navegador del celular o la computadora. Si tiene PIN, te lo pide; "
      "las clientas entran desde el catálogo con su código (COSI-0000).", "Inicio"),
     ({"codigo", "comp"}, {"que", "es", "significa", "sirve"},
-     "**Código COMP:** cada clienta tiene un código tipo COSI-0000. Con ese código entra a su portal para ver su saldo, sus pedidos y comprobantes. "
+     "**Código COSI:** cada clienta tiene un código tipo COSI-0000. Con ese código entra a su portal para ver su saldo, sus pedidos y comprobantes. "
      "Lo envías desde **Clientes → Abrir expediente → Enviar código**.", "Clientes"),
     ({"asistente"}, {"que", "hace", "sirve", "es", "puede", "puedes", "para"},
      "**Asistente:** es este chat. Le escribes preguntas sobre tus clientas, cobros, ventas, compras, gastos e inventario, o cómo hacer algo en la app, y responde con tus datos. Solo consulta: no registra ni cambia nada, y tus datos no salen del servidor.", "Asistente"),
