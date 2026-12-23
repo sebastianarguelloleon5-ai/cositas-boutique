@@ -3909,10 +3909,10 @@ hr.sep{border:0;border-top:1px solid rgba(92,74,18,.35);margin:.9rem .4rem .5rem
 .st-key-qa .stButton>button>div>span{display:flex;flex-direction:column;align-items:center;gap:.5rem}
 .st-key-qa [data-testid="stColumn"]>div,.st-key-qa .stElementContainer,.st-key-qa .stButton,.st-key-qa .stButton>button{width:100%!important}
 .st-key-qa .stButton>button[data-testid="stBaseButton-primary"],
-.st-key-qa .stButton>button[kind="primary"]{background:linear-gradient(160deg,#F1DC9C,#D4AF37);color:var(--ink);border:1px solid #D4AF37}
+.st-key-qa .stButton>button[kind="primary"]{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .st-key-qa button [data-testid="stIconMaterial"]{font-size:2.3rem!important;color:var(--gold)}
 .st-key-qa .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
-.st-key-qa .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--ink)}
+.st-key-qa .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:var(--gold)}
 .st-key-qa button p{font-size:.92rem;font-weight:500;letter-spacing:.03em;line-height:1.2;text-align:center}
 
 /* ── Páginas internas ──────────────────────────── */
