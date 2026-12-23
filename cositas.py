@@ -3254,8 +3254,9 @@ CSS_PUBLICO = """<style>
     .block-container{max-width:760px;padding-top:.6rem}
     .cat-head{text-align:center}
     .cat-head{padding:1rem 0 .2rem}
-    .cat-head img{width:150px;height:150px;border-radius:50%;background:#FCF9F5;padding:5px;border:2px solid #26A9AA;
-      box-shadow:0 0 0 5px #FCF9F5,0 0 0 6px #86D3CC,0 10px 24px rgba(28,95,97,.18)}
+    .cat-head img{width:160px;height:160px;border-radius:50%;background:#FCF9F5;padding:4px;border:2.5px solid #26A9AA;
+      box-shadow:0 8px 22px rgba(28,95,97,.12)}
+    .cat-head h1{display:none}
     .cat-head h1{font-family:'Jost',sans-serif;font-weight:500;color:#1C8384;margin:1rem 0 0;font-size:.8rem;letter-spacing:.34em;text-transform:uppercase}
     .cat-head p{opacity:.75;margin:0 0 .8rem}
     .cat-sec{font-family:'Bodoni Moda',serif;font-weight:500;font-size:1.4rem;color:#37474F;
@@ -3267,7 +3268,21 @@ CSS_PUBLICO = """<style>
     .st-key-catgrid [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:.6rem}
     .st-key-catgrid [data-testid="stColumn"],.st-key-catgrid [data-testid="column"]{min-width:0!important;
       flex:1 1 0!important;width:auto!important}
-    .pt-hello{font-family:'Bodoni Moda',serif;font-weight:500;font-size:2rem;color:#37474F;margin:.6rem 0 .6rem;text-align:center}
+    .pt-hello{font-family:'Jost',sans-serif;font-weight:700;font-size:2.3rem;color:#37474F;margin:.2rem 0 0;text-align:center;line-height:1.15}
+    .pt-sub{text-align:center;color:#37474F;font-size:1rem;margin:.2rem 0 1rem}
+    .pt-rule{height:2px;background:#86D3CC;margin:-.2rem 0 1rem}
+    .pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .pt-box{background:#fff;border:2px solid #CFE9E6;border-radius:12px;padding:14px 18px}
+    .pt-box .l{font-size:.95rem;color:#37474F;font-weight:500}
+    .pt-box .v{font-family:'Jost',sans-serif;font-weight:700;font-size:1.9rem;color:#37474F;line-height:1.2}
+    .pt-box .v.coral{color:#E8806F}.pt-box .v.teal{color:#1C8384}
+    .pt-box.ab{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+    .pt-check{flex:0 0 34px;height:34px;border-radius:50%;background:#26A9AA;display:flex;align-items:center;justify-content:center}
+    .pt-btn{display:block;text-align:center;background:#26A9AA;color:#fff!important;font-weight:600;font-size:1.1rem;
+      border-radius:10px;padding:.7rem 1rem;text-decoration:none!important;margin:0 0 .9rem}
+    .pt-btn:hover{background:#1F9394}
+    .pt-help{text-align:center;color:#37474F;font-size:.95rem;margin:.2rem 0 1rem}
+    .pt-help a{color:#1C8384!important;font-weight:600;text-decoration:none}
     </style>"""
 
 
@@ -3706,12 +3721,28 @@ def portal_cliente(cid, con_salir=True, cabecera=True):
     tot = q1("SELECT COALESCE(SUM(CASE WHEN tipo='ABONO' AND monto > 0 THEN monto END),0) AS abonos "
              "FROM movimientos_credito WHERE cliente_id=?", (cid,))
 
-    st.markdown(f'<div class="pt-hello">Hola, {h(primer)} 👋</div>', unsafe_allow_html=True)
-    kpi_grid([
-        kpi_saldo(saldo),
-        ("Tu cuota quincenal", money(cuota), "blue"),
-        ("Total que has abonado", money(tot["abonos"]), "green"),
-    ])
+    if saldo < -0.005:
+        et_saldo, v_saldo, c_saldo = "Saldo a favor", money(-saldo), "teal"
+    else:
+        et_saldo, v_saldo, c_saldo = "Saldo pendiente", money(max(saldo, 0)), "coral" if saldo > 0.005 else "teal"
+    check = ('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="3" '
+             'stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+    ayuda = ""
+    if CFG["whatsapp_negocio"]:
+        ayuda = ('<div class="pt-help">¿Necesitas ayuda?<br>💬 <a href="' + h(wa_link(CFG["whatsapp_negocio"],
+                 f"Hola {CFG['nombre_negocio']}, soy {r['nombre']}.")) + '" target="_blank">Contáctanos</a></div>')
+    st.markdown(flat(
+        '<div class="pt-rule"></div>'
+        f'<div class="pt-hello">¡Hola, {h(primer)}!</div>'
+        '<div class="pt-sub">Consulta el estado de tu cuenta</div>'
+        '<div class="pt-grid">'
+        f'<div class="pt-box"><div class="l">{et_saldo}</div><div class="v {c_saldo}">{v_saldo}</div></div>'
+        f'<div class="pt-box"><div class="l">Cuota quincenal</div><div class="v">{money(cuota)}</div></div>'
+        '</div>'
+        f'<div class="pt-box ab"><div class="pt-check">{check}</div><div><div class="l">Abonos realizados</div>'
+        f'<div class="v">{money(tot["abonos"])}</div></div></div>'
+        '<a class="pt-btn" href="#mis-movimientos" target="_self">Ver mis movimientos</a>'
+        + ayuda), unsafe_allow_html=True)
     corte = proximo_corte(hoy)
     if saldo < -0.005:
         st.success(f"💚 Tienes {money(-saldo)} a favor. Se descuenta de tu próxima compra.")
@@ -3725,9 +3756,6 @@ def portal_cliente(cid, con_salir=True, cabecera=True):
         aviso = (f"⏰ Tu abono de esta quincena está pendiente (cuota {money(min(cuota, saldo))}). "
                  f"La quincena termina el {fin.day} de {MESES[fin.month - 1]}.")
         (st.error if dias >= 5 else st.warning)(aviso)
-    if CFG["whatsapp_negocio"]:
-        st.link_button("💬 Escribir al negocio", wa_link(CFG["whatsapp_negocio"],
-                       f"Hola {CFG['nombre_negocio']}, soy {r['nombre']}."))
 
     en_curso = q("SELECT id, fecha, estado, forma_pago, total FROM pedidos WHERE cliente_id=? "
                  "AND estado IN ('Pendiente','Pedido a proveedor','Recibido') ORDER BY id DESC", (cid,))
@@ -3737,6 +3765,7 @@ def portal_cliente(cid, con_salir=True, cabecera=True):
             tarjeta_pedido_cliente(pd_)
     st.button("🔄 Actualizar", key="pt_refresh")
 
+    st.markdown('<div id="mis-movimientos"></div>', unsafe_allow_html=True)
     t_cuenta, t_pedidos, t_recibos, t_cat = st.tabs(["Mi cuenta", "Mis pedidos", "Mis recibos", "Catálogo"])
 
     with t_cuenta:
