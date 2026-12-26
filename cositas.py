@@ -1701,8 +1701,7 @@ def page_inicio():
     avisos = alertas()
     with st.container(key="topbar"):
         izq, der = st.columns([1, 1])
-        izq.markdown(flat(f'''<div class="hello">¡Bienvenida!</div>
-            <div class="panel">Panel de Administración</div>{swoosh("gh", 270)}'''), unsafe_allow_html=True)
+        izq.markdown('<div class="ptitle">Inicio</div>', unsafe_allow_html=True)
         with der:
             with st.container(key="topicons"):
                 with st.popover(" ", icon=":material/notifications:", help="Notificaciones"):
@@ -1715,40 +1714,48 @@ def page_inicio():
                 st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#1C8384">'
                             '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>'
                             + ('<span class="dot"></span>' if avisos else ""), unsafe_allow_html=True)
-    st.markdown(flat(f'''
-    <div class="kgrid">
-      <div class="kcard">{svg("bag")}<div class="kl">Pedidos</div><div class="kv">{activos}</div></div>
-      <div class="kcard">{svg("users")}<div class="kl">Clientes</div><div class="kv">{nclientes}</div></div>
-      <div class="kcard">{svg("dollar")}<div class="kl">Abonos</div><div class="kv">{h(money(abonos))}</div></div>
-      <div class="kcard">{svg("bars")}<div class="kl">Ventas</div><div class="kv">{h(money(ventas))}</div></div>
-    </div>
-    <div class="sec">{svg("bolt", 30)}<span>Accesos rápidos</span></div>'''), unsafe_allow_html=True)
+    hora = ahora().hour
+    saludo = "Buenos días" if hora < 12 else ("Buenas tardes" if hora < 19 else "Buenas noches")
+    dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    fecha_txt = f"{dias[hoy.weekday()]} {hoy.day} de {MESES[hoy.month - 1]}"
+    msg = (f"Tienes {activos} pedido{'s' if activos != 1 else ''} en curso" if activos
+           else "Todo listo para vender hoy ✨")
+    nombre = h(CFG.get("nombre_admin") or "")
+    st.markdown(flat(
+        '<div class="hero"><div>'
+        f'<div class="hi">{saludo}{", " + nombre if nombre else ""}</div>'
+        f'<div class="dt">{fecha_txt}</div><div class="msg">{h(msg)}</div></div>'
+        f'<div class="big"><div class="l">Ventas del mes</div><div class="v">{h(money(ventas))}</div></div></div>'
+        '<div class="stats">'
+        f'<div class="stat"><div class="ic">{svg("users", 26)}</div><div><div class="l">Clientes</div><div class="v">{nclientes}</div></div></div>'
+        f'<div class="stat c"><div class="ic">{svg("dollar", 26)}</div><div><div class="l">Abonos del mes</div><div class="v">{h(money(abonos))}</div></div></div>'
+        f'<div class="stat g"><div class="ic">{svg("bag", 26)}</div><div><div class="l">Pedidos activos</div><div class="v">{activos}</div></div></div>'
+        '</div>'
+        f'<div class="sec">{svg("bolt", 26)}<span>Accesos rápidos</span></div>'), unsafe_allow_html=True)
 
     with st.container(key="qa"):
-        a, b, c = st.columns(3)
-        a.button("Registrar Compra", key="qa_compra", type="primary", icon=":material/add_shopping_cart:",
-                 on_click=go, args=("Compras",))
-        b.button("Clientes y Expedientes", key="qa_clientes", icon=":material/groups:",
-                 on_click=go, args=("Clientes",))
-        c.button("Gestor de Pedidos", key="qa_pedidos", icon=":material/checklist:",
-                 on_click=go, args=("Pedidos",))
-        d, e, f = st.columns(3)
-        d.button("Registrar Abonos", key="qa_abonos", icon=":material/payments:",
-                 on_click=go, args=("Abonos",))
-        e.button("Cobros", key="qa_cobros", icon=":material/toll:", on_click=go, args=("Cobros",))
-        f.button("Finanzas y Reportes", key="qa_reportes", icon=":material/bar_chart:",
-                 on_click=go, args=("Reportes",))
+        cols = st.columns(6)
+        for col, (txt, k, ic, dest) in zip(cols, [
+                ("Registrar compra", "qa_compra", "add_shopping_cart", "Compras"),
+                ("Clientes", "qa_clientes", "groups", "Clientes"),
+                ("Pedidos", "qa_pedidos", "checklist", "Pedidos"),
+                ("Abonos", "qa_abonos", "payments", "Abonos"),
+                ("Cobros", "qa_cobros", "toll", "Cobros"),
+                ("Reportes", "qa_reportes", "bar_chart", "Reportes")]):
+            col.button(txt, key=k, icon=f":material/{ic}:", on_click=go, args=(dest,))
 
-    st.markdown(flat(f'''
-    <div class="sec"><svg viewBox="0 0 24 24" width="30" height="30" fill="#26A9AA">
-      <rect x="3" y="12" width="5" height="9" rx="1"/><rect x="10" y="4" width="5" height="17" rx="1"/>
-      <rect x="17" y="9" width="4" height="12" rx="1"/></svg><span>Resumen del mes</span></div>
-    <div class="rcard">
-      <div>{svg("cart", 38)}<div class="kl">Compras</div><div class="kv">{h(money(compras))}</div></div>
-      <div>{svg("tag", 38)}<div class="kl">Ventas</div><div class="kv">{h(money(ventas))}</div></div>
-      <div>{svg("coins", 38)}<div class="kl">Gastos</div><div class="kv">{h(money(gastos))}</div></div>
-    </div>'''), unsafe_allow_html=True)
-    st.markdown(banner_html(), unsafe_allow_html=True)
+    tope = max(compras, ventas, gastos, 1)
+
+    def fila(n, v, color):
+        return (f'<div class="row"><div class="n">{n}</div><div class="bar"><i style="width:{max(2, v / tope * 100):.0f}%;'
+                f'background:{color}"></i></div><div class="m">{h(money(v))}</div></div>')
+    neto = ventas - compras - gastos
+    st.markdown(flat(
+        f'<div class="sec">{svg("bars", 26)}<span>Resumen del mes</span></div>'
+        '<div class="mes">' + fila("Ventas", ventas, "#26A9AA") + fila("Compras", compras, "#E8806F")
+        + fila("Gastos", gastos, "#90A4AE")
+        + f'<div class="res"><span>Balance del mes</span><span style="color:{"#1C8384" if neto >= 0 else "#D2604C"}">'
+        + h(money(neto)) + '</span></div></div>'), unsafe_allow_html=True)
 
 
 
@@ -1765,7 +1772,7 @@ def excel_bytes(hojas):
     from openpyxl.utils import get_column_letter
     wb = Workbook()
     wb.remove(wb.active)
-    fino = Side(style="thin", color="F3C4DC")
+    fino = Side(style="thin", color="CFE9E6")
     for h_ in hojas:
         ws = wb.create_sheet(re.sub(r"[\/*?:\[\]]", "", h_["nombre"])[:31] or "Hoja")
         filas = h_["filas"]
@@ -1774,7 +1781,7 @@ def excel_bytes(hojas):
         ws.append(cols)
         for c in ws[1]:
             c.font = Font(bold=True, color="FFFFFF")
-            c.fill = PatternFill("solid", fgColor="EA4A9A")
+            c.fill = PatternFill("solid", fgColor="26A9AA")
             c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         for f in filas:
             ws.append([f.get(k) for k in cols])
@@ -1794,7 +1801,7 @@ def excel_bytes(hojas):
                 elif isinstance(celda.value, float) and celda.value.is_integer():
                     celda.value = int(celda.value)
                 if i % 2 == 1:
-                    celda.fill = PatternFill("solid", fgColor="FFF5FA")
+                    celda.fill = PatternFill("solid", fgColor="F2FAF9")
         if n and totales:
             fila_t = n + 2
             ws.cell(row=fila_t, column=1, value="TOTAL").font = Font(bold=True)
@@ -2888,7 +2895,7 @@ def plantilla_productos_xlsx():
     ws.append(["Bolso mediano", "Accesorios", 18000, 11000, 5, "", "", "Sí"])
     for celda in ws[1]:
         celda.font = Font(bold=True, color="FFFFFF")
-        celda.fill = PatternFill("solid", fgColor="EA4A9A")
+        celda.fill = PatternFill("solid", fgColor="26A9AA")
     for col, ancho in zip("ABCDEFGH", (28, 16, 16, 12, 10, 16, 18, 20)):
         ws.column_dimensions[col].width = ancho
     nota = wb.create_sheet("Instrucciones")
@@ -4030,6 +4037,7 @@ hr.sep{border:0;border-top:1px solid rgba(28,95,97,.35);margin:.9rem .4rem .5rem
 .st-key-qa .stButton>button:hover{border-color:var(--gold);background:#F2FAF9}
 .st-key-qa .stButton>button>div{flex-direction:column;gap:.45rem}
 .st-key-qa .stButton>button>div>span{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.st-key-qa .stButton>button>div>span>span:first-child{overflow:visible!important;width:auto!important;height:auto!important;max-width:none!important}
 .st-key-qa [data-testid="stColumn"]>div,.st-key-qa .stElementContainer,.st-key-qa .stButton,.st-key-qa .stButton>button{width:100%!important}
 .st-key-qa .stButton>button[data-testid="stBaseButton-primary"],
 .st-key-qa .stButton>button[kind="primary"]{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -4084,6 +4092,69 @@ section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-prim
   .st-key-qa button [data-testid="stIconMaterial"]{font-size:1.8rem!important}
   .st-key-qa button p{font-size:.76rem}
 }
+/* ══ Diseño Cositas v2: menú carbón, banner turquesa, accesos redondos ══ */
+.stApp h1,.stApp h2,.stApp h3,.ptitle,.sec span,.kv,.kpi .v{font-family:'Jost',sans-serif!important;font-weight:600!important}
+.ptitle{font-size:2rem;letter-spacing:-.01em}
+section[data-testid="stSidebar"]>div:first-child{background:#37474F!important;border-right:0!important}
+section[data-testid="stSidebar"] *{color:#E7EEEF}
+section[data-testid="stSidebar"] .stButton>button{border-radius:12px!important}
+section[data-testid="stSidebar"] .stButton>button:hover{background:rgba(255,255,255,.08)!important}
+section[data-testid="stSidebar"] button [data-testid="stIconMaterial"]{color:#86D3CC!important}
+section[data-testid="stSidebar"] .stButton>button[kind="primary"],
+section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"]{background:#26A9AA!important;box-shadow:0 6px 16px rgba(38,169,170,.35)!important}
+section[data-testid="stSidebar"] .stButton>button[kind="primary"] p,
+section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] p,
+section[data-testid="stSidebar"] .stButton>button[kind="primary"] [data-testid="stIconMaterial"],
+section[data-testid="stSidebar"] .stButton>button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"]{color:#fff!important}
+section[data-testid="stSidebar"] .beta{border-color:#86D3CC!important;color:#86D3CC!important}
+section[data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.15)!important}
+.side-logo img{border:3px solid #26A9AA!important;box-shadow:0 0 0 6px rgba(134,211,204,.18),0 12px 28px rgba(0,0,0,.25)!important}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:28px 30px;margin:.2rem 0 1.2rem;color:#fff;
+  background:linear-gradient(120deg,#26A9AA 0%,#3DB7B3 55%,#86D3CC 100%);box-shadow:0 14px 32px rgba(38,169,170,.28);
+  display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.hero:before{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero:after{content:"";position:absolute;right:140px;bottom:-120px;width:200px;height:200px;border-radius:50%;background:rgba(232,128,111,.30)}
+.hero *{position:relative;z-index:1;color:#fff}
+.hero .hi{font-size:2.2rem;font-weight:700;line-height:1.1}
+.hero .dt{font-size:.95rem;opacity:.92;margin-top:4px}
+.hero .msg{margin-top:12px;font-size:1rem;background:rgba(255,255,255,.2);display:inline-block;padding:6px 14px;border-radius:999px}
+.hero .big{text-align:right}
+.hero .big .l{font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;opacity:.92}
+.hero .big .v{font-size:2.4rem;font-weight:700;line-height:1.1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:.4rem}
+.stat{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 4px 16px rgba(55,71,79,.07)}
+.stat .ic{flex:0 0 48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#E3F4F2;color:#1C8384}
+.stat.c .ic{background:#FCE6E0;color:#D2604C}
+.stat.g .ic{background:#ECEFF1;color:#37474F}
+.stat .l{font-size:.85rem;color:#5F7178}
+.stat .v{font-size:1.45rem;font-weight:700;color:#37474F;line-height:1.2}
+.sec{margin:1.5rem 0 .6rem!important}
+.sec span{font-size:1.25rem!important}
+.st-key-qa .stButton>button{height:auto!important;padding:6px 2px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.st-key-qa .stButton>button:hover{background:transparent!important}
+.st-key-qa button [data-testid="stIconMaterial"]{width:68px!important;height:68px!important;min-width:68px;min-height:68px;flex:0 0 68px!important;max-width:none!important;overflow:visible!important;border-radius:50%;display:flex!important;align-items:center;justify-content:center;line-height:1!important;
+  background:#fff;color:#26A9AA!important;font-size:2rem!important;box-shadow:0 6px 18px rgba(55,71,79,.10);transition:transform .15s,background .15s}
+.st-key-qa [data-testid="stColumn"]:nth-child(even) button [data-testid="stIconMaterial"]{color:#E8806F!important}
+.st-key-qa .stButton>button:hover [data-testid="stIconMaterial"]{transform:translateY(-3px);background:#26A9AA;color:#fff!important}
+.st-key-qa [data-testid="stColumn"]:nth-child(even) .stButton>button:hover [data-testid="stIconMaterial"]{background:#E8806F;color:#fff!important}
+.st-key-qa button p{font-size:.85rem!important;font-weight:500!important;color:#37474F!important}
+.mes{background:#fff;border-radius:18px;padding:18px 22px;box-shadow:0 4px 16px rgba(55,71,79,.07)}
+.mes .row{display:grid;grid-template-columns:90px 1fr 120px;align-items:center;gap:14px;padding:8px 0}
+.mes .row+.row{border-top:1px solid #EEF4F3}
+.mes .n{font-weight:500}
+.mes .bar{height:12px;border-radius:999px;background:#EEF4F3;overflow:hidden}
+.mes .bar i{display:block;height:100%;border-radius:999px}
+.mes .m{text-align:right;font-weight:700}
+.mes .res{margin-top:10px;padding-top:12px;border-top:2px dashed #CFE9E6;display:flex;justify-content:space-between;font-weight:600}
+@media (max-width:640px){
+  .hero{padding:22px 20px}.hero .hi{font-size:1.6rem}.hero .big{text-align:left}.hero .big .v{font-size:1.8rem}
+  .stats{grid-template-columns:1fr;gap:10px}
+  .st-key-qa [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}
+  .st-key-qa [data-testid="stColumn"]{flex:0 0 31%!important}
+  .st-key-qa button [data-testid="stIconMaterial"]{width:58px!important;height:58px!important;min-width:58px;min-height:58px;flex-basis:58px!important;font-size:1.7rem!important}
+  .mes .row{grid-template-columns:70px 1fr 95px;gap:8px}
+}
+
 </style>
 """
 
