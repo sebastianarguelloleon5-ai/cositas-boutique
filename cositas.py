@@ -4148,9 +4148,15 @@ section[data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.15)!important
 .mes .res{margin-top:10px;padding-top:12px;border-top:2px dashed #CFE9E6;display:flex;justify-content:space-between;font-weight:600}
 @media (max-width:640px){
   .hero{padding:22px 20px}.hero .hi{font-size:1.6rem}.hero .big{text-align:left}.hero .big .v{font-size:1.8rem}
-  .stats{grid-template-columns:1fr;gap:10px}
-  .st-key-qa [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}
-  .st-key-qa [data-testid="stColumn"]{flex:0 0 31%!important}
+  .stats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{flex-direction:column;align-items:flex-start;gap:8px;padding:12px}
+  .stat .ic{flex:0 0 40px;width:40px;height:40px;border-radius:12px}
+  .stat .ic svg{width:22px;height:22px}
+  .stat .l{font-size:.72rem;line-height:1.2}.stat .v{font-size:1.05rem}
+  .st-key-qa [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important;gap:.6rem 0!important}
+  .st-key-qa [data-testid="stColumn"]{flex:0 0 33.33%!important;width:33.33%!important;max-width:33.33%!important;min-width:0!important}
+  .st-key-qa button p{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:.78rem!important;line-height:1.15!important}
+  .st-key-qa .stButton>button>div>span>span:last-child,.st-key-qa button [data-testid="stMarkdownContainer"]{white-space:normal!important;overflow:visible!important;max-width:100%}
   .st-key-qa button [data-testid="stIconMaterial"]{width:58px!important;height:58px!important;min-width:58px;min-height:58px;flex-basis:58px!important;font-size:1.7rem!important}
   .mes .row{grid-template-columns:70px 1fr 95px;gap:8px}
 }
