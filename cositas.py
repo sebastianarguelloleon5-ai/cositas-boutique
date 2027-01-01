@@ -1694,14 +1694,25 @@ def cerrar_cuenta():
 def page_inicio():
     hoy = ahora().date()
     mi, mf = mes_rango(hoy)
+    qi, qf, _ = quincena(hoy)
     activos = q1("SELECT COUNT(*) FROM pedidos WHERE estado NOT IN ('Entregado','Cancelado')")[0]
-    nclientes = q1("SELECT COUNT(*) FROM clientes")[0]
     abonos, ventas = abonos_rango(mi, mf), ventas_rango(mi, mf)
     compras, gastos = compras_rango(mi, mf), gastos_rango(mi, mf)
     avisos = alertas()
+    filas = resumen_clientes(qi, qf)
+    en_calle = sum(r["saldo"] for r in filas if r["saldo"] > 0.005)
+    pend = [r for r in filas if r["saldo"] > 0.005 and r["abonado_q"] <= 0]
+    por_cobrar = sum(min(float(r["cuota_quincenal"] or 0) or r["saldo"], r["saldo"]) for r in pend)
+
+    hora = ahora().hour
+    saludo = "Buenos días" if hora < 12 else ("Buenas tardes" if hora < 19 else "Buenas noches")
+    dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    nombre = h(CFG.get("nombre_admin") or "")
     with st.container(key="topbar"):
         izq, der = st.columns([1, 1])
-        izq.markdown('<div class="ptitle">Inicio</div>', unsafe_allow_html=True)
+        izq.markdown(flat(
+            f'<div class="h-greet">{saludo}{", " + nombre if nombre else ""}</div>'
+            f'<div class="h-date">{dias[hoy.weekday()]} {hoy.day} de {MESES[hoy.month - 1]}</div>'), unsafe_allow_html=True)
         with der:
             with st.container(key="topicons"):
                 with st.popover(" ", icon=":material/notifications:", help="Notificaciones"):
@@ -1714,36 +1725,46 @@ def page_inicio():
                 st.markdown('<div class="circ pink"><svg viewBox="0 0 24 24" width="28" height="28" fill="#1C8384">'
                             '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>'
                             + ('<span class="dot"></span>' if avisos else ""), unsafe_allow_html=True)
-    hora = ahora().hour
-    saludo = "Buenos días" if hora < 12 else ("Buenas tardes" if hora < 19 else "Buenas noches")
-    dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-    fecha_txt = f"{dias[hoy.weekday()]} {hoy.day} de {MESES[hoy.month - 1]}"
-    msg = (f"Tienes {activos} pedido{'s' if activos != 1 else ''} en curso" if activos
-           else "Todo listo para vender hoy ✨")
-    nombre = h(CFG.get("nombre_admin") or "")
-    st.markdown(flat(
-        '<div class="hero"><div>'
-        f'<div class="hi">{saludo}{", " + nombre if nombre else ""}</div>'
-        f'<div class="dt">{fecha_txt}</div><div class="msg">{h(msg)}</div></div>'
-        f'<div class="big"><div class="l">Ventas del mes</div><div class="v">{h(money(ventas))}</div></div></div>'
-        '<div class="stats">'
-        f'<div class="stat"><div class="ic">{svg("users", 26)}</div><div><div class="l">Clientes</div><div class="v">{nclientes}</div></div></div>'
-        f'<div class="stat c"><div class="ic">{svg("dollar", 26)}</div><div><div class="l">Abonos del mes</div><div class="v">{h(money(abonos))}</div></div></div>'
-        f'<div class="stat g"><div class="ic">{svg("bag", 26)}</div><div><div class="l">Pedidos activos</div><div class="v">{activos}</div></div></div>'
-        '</div>'
-        f'<div class="sec">{svg("bolt", 26)}<span>Accesos rápidos</span></div>'), unsafe_allow_html=True)
 
+    # 1 · Lo más importante: cuánto hay que cobrar esta quincena
+    cierre = f"{qf.day} de {MESES[qf.month - 1]}"
+    if pend:
+        n = len(pend)
+        foco = (f'<div class="f-l">Por cobrar esta quincena</div>'
+                f'<div class="f-v">{h(money(por_cobrar))}</div>'
+                f'<div class="f-s">{n} clienta{"s" if n != 1 else ""} sin abonar · la quincena cierra el {cierre}</div>')
+    else:
+        foco = ('<div class="f-l">Esta quincena</div><div class="f-v ok">Todo al día ✨</div>'
+                f'<div class="f-s">Nadie tiene abonos pendientes · la quincena cierra el {cierre}</div>')
+    st.markdown(flat(
+        f'<div class="foco"><div>{foco}</div>'
+        f'<div class="f-side"><div class="l">Saldo total por cobrar</div><div class="v">{h(money(en_calle))}</div></div></div>'),
+        unsafe_allow_html=True)
+    with st.container(key="foco_cta"):
+        st.button("Ver a quién cobrar" if pend else "Ir a Cobros", key="cta_cobros", type="primary",
+                  icon=":material/arrow_forward:", on_click=go, args=("Cobros",))
+
+    # 2 · Datos del mes, discretos
+    st.markdown(flat(
+        '<div class="mini">'
+        f'<div><div class="l">Ventas del mes</div><div class="v">{h(money(ventas))}</div></div>'
+        f'<div><div class="l">Abonos del mes</div><div class="v">{h(money(abonos))}</div></div>'
+        f'<div><div class="l">Pedidos activos</div><div class="v">{activos}</div></div>'
+        '</div><div class="lbl">Acciones</div>'), unsafe_allow_html=True)
+
+    # 3 · Acciones: una principal, el resto livianas
     with st.container(key="qa"):
         cols = st.columns(6)
         for col, (txt, k, ic, dest) in zip(cols, [
                 ("Registrar compra", "qa_compra", "add_shopping_cart", "Compras"),
+                ("Registrar abono", "qa_abonos", "payments", "Abonos"),
                 ("Clientes", "qa_clientes", "groups", "Clientes"),
                 ("Pedidos", "qa_pedidos", "checklist", "Pedidos"),
-                ("Abonos", "qa_abonos", "payments", "Abonos"),
-                ("Cobros", "qa_cobros", "toll", "Cobros"),
+                ("Inventario", "qa_inv", "inventory_2", "Inventario"),
                 ("Reportes", "qa_reportes", "bar_chart", "Reportes")]):
             col.button(txt, key=k, icon=f":material/{ic}:", on_click=go, args=(dest,))
 
+    # 4 · Resumen del mes
     tope = max(compras, ventas, gastos, 1)
 
     def fila(n, v, color):
@@ -1751,7 +1772,7 @@ def page_inicio():
                 f'background:{color}"></i></div><div class="m">{h(money(v))}</div></div>')
     neto = ventas - compras - gastos
     st.markdown(flat(
-        f'<div class="sec">{svg("bars", 26)}<span>Resumen del mes</span></div>'
+        f'<div class="lbl">Resumen de {MESES[hoy.month - 1]}</div>'
         '<div class="mes">' + fila("Ventas", ventas, "#26A9AA") + fila("Compras", compras, "#E8806F")
         + fila("Gastos", gastos, "#90A4AE")
         + f'<div class="res"><span>Balance del mes</span><span style="color:{"#1C8384" if neto >= 0 else "#D2604C"}">'
@@ -4159,6 +4180,49 @@ section[data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.15)!important
   .st-key-qa .stButton>button>div>span>span:last-child,.st-key-qa button [data-testid="stMarkdownContainer"]{white-space:normal!important;overflow:visible!important;max-width:100%}
   .st-key-qa button [data-testid="stIconMaterial"]{width:58px!important;height:58px!important;min-width:58px;min-height:58px;flex-basis:58px!important;font-size:1.7rem!important}
   .mes .row{grid-template-columns:70px 1fr 95px;gap:8px}
+}
+
+/* ══ Jerarquía: 1 foco (cobros) · 2 datos discretos · 3 acciones · 4 resumen ══ */
+.h-greet{font-size:1.9rem;font-weight:700;color:#37474F;line-height:1.15;font-family:'Jost',sans-serif}
+.h-date{font-size:.95rem;color:#78909C;margin-top:2px}
+.foco{position:relative;overflow:hidden;border-radius:22px 22px 0 0;padding:26px 30px 22px;margin-top:.8rem;color:#fff;
+  background:linear-gradient(120deg,#1F9E9F 0%,#26A9AA 60%,#4DBDB8 100%);display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.foco:before{content:"";position:absolute;right:-70px;top:-90px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.10)}
+.foco *{position:relative;z-index:1;color:#fff}
+.foco .f-l{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;opacity:.9;font-weight:600}
+.foco .f-v{font-size:3.2rem;font-weight:700;line-height:1.05;margin:4px 0 6px;font-family:'Jost',sans-serif}
+.foco .f-v.ok{font-size:2.3rem}
+.foco .f-s{font-size:.95rem;opacity:.92}
+.foco .f-side{text-align:right;border-left:1px solid rgba(255,255,255,.35);padding-left:20px}
+.foco .f-side .l{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.foco .f-side .v{font-size:1.35rem;font-weight:600}
+.st-key-foco_cta{background:#1C8384;border-radius:0 0 22px 22px;padding:16px 30px 16px;margin-top:-1rem;box-shadow:0 14px 30px rgba(38,169,170,.22)}
+.st-key-foco_cta .stButton>button{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;
+  justify-content:flex-start!important;flex-direction:row-reverse!important;gap:8px!important}
+.st-key-foco_cta .stButton>button p,.st-key-foco_cta .stButton>button [data-testid="stIconMaterial"]{color:#fff!important;font-weight:600!important;font-size:1rem!important}
+.st-key-foco_cta .stButton>button:hover p{text-decoration:underline}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);margin:1.3rem 0 0;border:1px solid #DDEBEA;border-radius:16px;background:#fff}
+.mini>div{padding:14px 20px}.mini>div+div{border-left:1px solid #E6F0EF}
+.mini .l{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#78909C;font-weight:500}
+.mini .v{font-size:1.25rem;font-weight:600;color:#37474F;margin-top:2px}
+.lbl{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:#78909C;font-weight:600;margin:1.9rem 0 .7rem}
+.st-key-qa button [data-testid="stIconMaterial"]{width:56px!important;height:56px!important;min-width:56px;min-height:56px;flex:0 0 56px!important;
+  font-size:1.6rem!important;box-shadow:none!important;border:1px solid #DDEBEA;color:#1C8384!important;background:#fff!important}
+.st-key-qa [data-testid="stColumn"]:nth-child(even) button [data-testid="stIconMaterial"]{color:#1C8384!important}
+.st-key-qa [data-testid="stColumn"]:first-child button [data-testid="stIconMaterial"]{background:#E8806F!important;border-color:#E8806F;color:#fff!important;box-shadow:0 8px 18px rgba(232,128,111,.35)!important}
+.st-key-qa [data-testid="stColumn"]:first-child button p{font-weight:700!important}
+.st-key-qa .stButton>button:hover [data-testid="stIconMaterial"],
+.st-key-qa [data-testid="stColumn"]:nth-child(even) .stButton>button:hover [data-testid="stIconMaterial"]{background:#E3F4F2!important;color:#1C8384!important;border-color:#86D3CC}
+.st-key-qa [data-testid="stColumn"]:first-child .stButton>button:hover [data-testid="stIconMaterial"]{background:#D2604C!important;color:#fff!important}
+.st-key-qa button p{color:#546E7A!important;font-size:.82rem!important}
+.mes{box-shadow:none!important;border:1px solid #DDEBEA}
+@media (max-width:640px){
+  .h-greet{font-size:1.45rem}
+  .foco{padding:22px 20px 18px}.foco .f-v{font-size:2.5rem}
+  .foco .f-side{text-align:left;border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.3);padding-top:10px;width:100%}
+  .st-key-foco_cta{padding:10px 20px 12px}
+  .mini>div{padding:12px 10px}.mini .l{font-size:.62rem;letter-spacing:.05em}.mini .v{font-size:1rem}
+  .st-key-qa button [data-testid="stIconMaterial"]{width:52px!important;height:52px!important;min-width:52px;min-height:52px;flex-basis:52px!important}
 }
 
 </style>
